@@ -1571,6 +1571,40 @@
       d.fixBenchMult = true;
       changed = true;
     }
+    // Skull Crushers usam a barra pequena de 2kg (DB): sessões gravadas com outra barra
+    // passam a DB (2kg × mult) e o volume é recalculado. Uma só vez.
+    if (!d.fixSkullBar) {
+      var skullKeys = ['wC-3'];
+      (d.custom || []).forEach(function(ex) {
+        if (norm(ex.name).indexOf('skullcrusher') !== -1 && skullKeys.indexOf(ex.key) === -1) skullKeys.push(ex.key);
+      });
+      (d.sessions || []).forEach(function(se) {
+        skullKeys.forEach(function(k) {
+          var e = se.exercises && se.exercises[k];
+          if (!e || !('bar' in e)) return;
+          var mult = e.mult || 1, barKg = 2 * mult;
+          e.bar = 'DB';
+          e.barKg = barKg;
+          var sum = 0, any = false;
+          (e.sets || []).forEach(function(st) {
+            if (typeof st.vol !== 'number') return;
+            st.vol = Math.round((((parseFloat(st.w) || 0) * mult) + barKg) * (parseFloat(st.r) || 0) * 10) / 10;
+            sum += st.vol; any = true;
+          });
+          if (any && typeof e.vol === 'number') {
+            var nv = Math.round(sum * 10) / 10;
+            if (typeof se.vol === 'number') se.vol = Math.round((se.vol - e.vol + nv) * 10) / 10;
+            e.vol = nv;
+          }
+        });
+      });
+      skullKeys.forEach(function(k) {
+        d['b-' + k] = 'DB';
+        try { localStorage.removeItem('fp-b-' + k); } catch(e) {}
+      });
+      d.fixSkullBar = true;
+      changed = true;
+    }
     d.custom = (d.custom || []).filter(function(ex) {
       var n = norm(ex.name);
       // "Cross leg raises" / "Scissor Kicks" = o mesmo exercício: Twisted Leg Raise
@@ -2834,9 +2868,9 @@
   //   'x' = nomes (normalizados por exBaseName) que não podem ter essa regra
   var BAR_RULES = [
     // código, [pedaços do nome], [exclusões]
-    ['DB', ['dumbbell', 'hammercurl', 'lateralraise', 'reardelt'], []],
+    ['DB', ['dumbbell', 'hammercurl', 'lateralraise', 'reardelt', 'skullcrusher'], []],
     ['OL', ['benchpress', 'squat'], ['singleleg', 'split', 'bulgarian', 'goblet', 'step']],
-    ['NO', ['barbell', 'romaniandeadlift', 'deadlift', 'hipthrust', 'skullcrusher'], []]
+    ['NO', ['barbell', 'romaniandeadlift', 'deadlift', 'hipthrust'], []]
   ];
   function defaultBar(key) {
     var raw = exName(key), n = exBaseName(raw);
