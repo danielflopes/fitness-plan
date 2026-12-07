@@ -83,6 +83,9 @@
   .mult-toggle { display: flex; border: 1.5px solid var(--border); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
   .mult-btn { font-family: monospace; font-size: 11px; font-weight: 700; padding: 4px 6px; background: var(--bg); color: var(--faint); border: none; cursor: pointer; line-height: 1; }
   .mult-btn.on { background: var(--green); color: #fff; }
+  .bar-toggle { display: flex; border: 1.5px solid var(--border); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+  .bar-btn { font-family: monospace; font-size: 9px; font-weight: 700; padding: 3px 5px; background: var(--bg); color: var(--faint); border: none; cursor: pointer; line-height: 1; }
+  .bar-btn.on { background: var(--green); color: #fff; }
   .step-toggle { display: flex; border: 1.5px solid var(--green-bd); border-radius: 6px; overflow: hidden; flex-shrink: 0; }
   .step-btn { font-family: monospace; font-size: 12px; font-weight: 700; padding: 3px 9px; background: var(--green-bg); color: var(--green); border: none; cursor: pointer; line-height: 1.4; }
   .step-btn:active { background: var(--green); color: #fff; }
@@ -1160,6 +1163,47 @@
     });
   }
 
+  // Barra por exercício: injeta o .bar-toggle por baixo do ×1/×2 (idempotente)
+  var BAR_TITLES = { OL: 'Barra olímpica 15kg', NO: 'Barra normal 10kg', DB: 'Barra individual 2kg cada' };
+  function addBarToggles() {
+    document.querySelectorAll('.weight-wrap').forEach(function(wrap) {
+      if (wrap.querySelector('.bar-toggle')) return;
+      var input = wrap.querySelector('.weight-input');
+      if (!input) return;
+      var key = input.id.replace('w-', '');
+      var cur = getBarCode(key);
+      var bar = document.createElement('div');
+      bar.className = 'bar-toggle';
+      bar.innerHTML = ['OL', 'NO', 'DB'].map(function(c) {
+        return '<button type="button" class="bar-btn' + (cur === c ? ' on' : '') + '" id="b-' + key + '-' + c + '" title="' + BAR_TITLES[c] +
+          '" onclick="toggleBar(\'' + key + '\',\'' + c + '\')">' + c + '</button>';
+      }).join('');
+      var mult = wrap.querySelector('.mult-toggle');
+      wrap.insertBefore(bar, mult ? mult.nextSibling : null);
+    });
+  }
+
+  // Clicar na barra já escolhida desmarca (→ sem barra)
+  function toggleBar(key, val) {
+    setBar(key, getBarCode(key) === val ? '' : val);
+  }
+
+  function setBar(key, val) {
+    val = (val === 'OL' || val === 'NO' || val === 'DB') ? val : '';
+    // A barra também é partilhada pelo mesmo exercício noutro dia
+    exGroup(key).forEach(function(k) {
+      try { localStorage.setItem('fp-b-' + k, val || 'none'); } catch(e) {}
+      ['OL', 'NO', 'DB'].forEach(function(c) {
+        var b = document.getElementById('b-' + k + '-' + c);
+        if (b) b.classList.toggle('on', val === c);
+      });
+      updateExTotal(k);
+    });
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(pushToGist, 1200);
+    showSyncStatus('saving…', 'var(--amber)');
+  }
+
   function setMult(key, val) {
     var b1 = document.getElementById('m-' + key + '-1');
     var b2 = document.getElementById('m-' + key + '-2');
@@ -1190,6 +1234,10 @@
         if (m) weights['m-' + m[1]] = m[2];
       }
     });
+    document.querySelectorAll('.weight-input').forEach(function(el) {
+      var bk = el.id.replace('w-', '');
+      weights['b-' + bk] = getBarCode(bk) || 'none';
+    });
     document.querySelectorAll('.sel-btn').forEach(function(btn) {
       weights['sel-' + btn.id.replace('sel-', '')] = btn.classList.contains('on') ? '1' : '0';
     });
@@ -1208,6 +1256,9 @@
       if (k.startsWith('m-')) {
         var key = k.replace('m-', '');
         setMult(key, parseInt(weights[k]));
+      }
+      if (k.startsWith('b-')) {
+        setBar(k.replace('b-', ''), weights[k] === 'none' ? '' : weights[k]);
       }
       if (k.startsWith('sel-')) {
         var key2 = k.replace('sel-', '');
@@ -1371,11 +1422,13 @@
       Object.keys(gistData).forEach(function(k) {
         if (k.startsWith('w-')) localStorage.setItem('fp-' + k, gistData[k]);
         if (k.startsWith('m-')) localStorage.setItem('fp-' + k, gistData[k]);
+        if (k.startsWith('b-')) localStorage.setItem('fp-' + k, gistData[k]);
         if (k.startsWith('sel-')) localStorage.setItem('fp-sel-' + k.replace('sel-', ''), gistData[k]);
       });
       applySel();
       addSetPanels();
       addWeightSteppers();
+      addBarToggles();
       mergeLocalSessions();
       gistReady = true;
       if (fixed) pushToGist();
@@ -1580,9 +1633,10 @@
       container.insertBefore(row, addForm || container.querySelector('.mob-card') || null);
       addDeleteButton(row, ex.key);
       addDragHandle(row);
+      EXERCISES.push({ key: ex.key, name: ex.name }); // antes da barra: o defaultBar precisa do nome
       addWeightSteppers();
+      addBarToggles();
       addSetPanels();
-      EXERCISES.push({ key: ex.key, name: ex.name });
     });
   }
 
@@ -1751,6 +1805,7 @@
     addDeleteButton(row, key);
     addDragHandle(row);
     addWeightSteppers();
+    addBarToggles();
     addSetPanels();
     addExerciseImages();
     closeAdd(day);
@@ -1890,7 +1945,7 @@
       keys.forEach(function(k) {
         var e = s.exercises && s.exercises[k];
         if (!e || !e.sets) return;
-        e.sets.forEach(function(st) { sets.push({ w: st.w, r: st.r, mult: e.mult || 1 }); });
+        e.sets.forEach(function(st) { sets.push({ w: st.w, r: st.r, mult: e.mult || 1, bar: sessBarKg(k, e) }); });
       });
       if (!sets.length) return;
       var p = { date: s.date, maxW: 0, maxReps: 0, bestSet: 0, total: 0, e1rm: 0, maxSec: 0, reps: 0, nsets: 0, bestSetTxt: '' };
@@ -1904,6 +1959,7 @@
         }
         var load = w * st.mult;
         if (r <= 0) return;
+        if (type === 'kg') load += st.bar;
         p.nsets++;
         p.reps += r;
         if (r > p.maxReps) p.maxReps = r;
@@ -2001,11 +2057,13 @@
     exGroup(key).forEach(function(k) {
       var hist = (gistData.history || {})[k] || {};
       var mult = getMult(k);
+      var barKg = effType(k) === 'kg' ? getBarKg(k, mult) : 0;
       Object.keys(hist).forEach(function(d) {
         var m = d.slice(0, 7);
         if (limit && m >= limit) return; // o período com treinos reais manda
         var v = parseNum(hist[d]) * mult;
         if (v <= 0) return;
+        v += barKg;
         if (!(m in byMonth) || v > byMonth[m]) byMonth[m] = v;
       });
     });
@@ -2096,9 +2154,9 @@
     var tot = 0;
     Object.keys(s.exercises || {}).forEach(function(key) {
       if (effType(key) !== 'kg') return;
-      var e = s.exercises[key], mult = e.mult || 1;
+      var e = s.exercises[key], mult = e.mult || 1, bk = sessBarKg(key, e);
       (e.sets || []).forEach(function(st) {
-        tot += parseNum(st.w) * mult * parseNum(st.r);
+        tot += (parseNum(st.w) * mult + bk) * parseNum(st.r);
       });
     });
     return tot;
@@ -2576,9 +2634,9 @@
       if (idx === -1) return;
       Object.keys(s.exercises || {}).forEach(function(key) {
         if (effType(key) !== filterType) return;
-        var e = s.exercises[key], mult = e.mult || 1, v = 0;
+        var e = s.exercises[key], mult = e.mult || 1, v = 0, bk = sessBarKg(key, e);
         (e.sets || []).forEach(function(st) {
-          v += filterType === 'kg' ? parseNum(st.w) * mult * parseNum(st.r) : parseNum(st.r);
+          v += filterType === 'kg' ? (parseNum(st.w) * mult + bk) * parseNum(st.r) : parseNum(st.r);
         });
         if (v <= 0) return;
         var mg = exMeta(key).mg;
@@ -2772,8 +2830,46 @@
     var b = document.getElementById('m-' + key + '-2');
     return b && b.classList.contains('on') ? 2 : 1;
   }
-  function setVol(w, r, mult) {
-    return Math.round(parseNum(w) * parseNum(r) * mult * 10) / 10;
+  // Barra por defeito, pelo nome do exercício. Regras por ordem: a primeira que bater ganha.
+  //   'x' = nomes (normalizados por exBaseName) que não podem ter essa regra
+  var BAR_RULES = [
+    // código, [pedaços do nome], [exclusões]
+    ['DB', ['dumbbell', 'hammercurl', 'lateralraise', 'reardelt'], []],
+    ['OL', ['benchpress', 'squat'], ['singleleg', 'split', 'bulgarian', 'goblet', 'step']],
+    ['NO', ['barbell', 'romaniandeadlift', 'deadlift', 'hipthrust', 'skullcrusher'], []]
+  ];
+  function defaultBar(key) {
+    var raw = exName(key), n = exBaseName(raw);
+    if (/\(\s*dumbbells?\s*\)/i.test(raw)) return 'DB';
+    for (var i = 0; i < BAR_RULES.length; i++) {
+      var r = BAR_RULES[i], hit = false, bad = false;
+      r[1].forEach(function(t) { if (n.indexOf(t) !== -1) hit = true; });
+      r[2].forEach(function(t) { if (n.indexOf(t) !== -1) bad = true; });
+      if (hit && !bad) return r[0];
+    }
+    return '';
+  }
+  // Código da barra escolhida ('OL' | 'NO' | 'DB' | ''): localStorage, senão o defeito
+  function getBarCode(key) {
+    try {
+      var v = localStorage.getItem('fp-b-' + key);
+      if (v !== null) return v === 'none' ? '' : v;
+    } catch(e) {}
+    return defaultBar(key);
+  }
+  // Peso da barra em kg; no DB há uma barra por braço (= mult)
+  function barKgOf(code, mult) {
+    return code === 'OL' ? 15 : (code === 'NO' ? 10 : (code === 'DB' ? 2 * (mult || 1) : 0));
+  }
+  function getBarKg(key, mult) {
+    return barKgOf(getBarCode(key), mult);
+  }
+  // Barra de um exercício gravado: a da sessão se existir, senão a escolha atual
+  function sessBarKg(key, e) {
+    return e && e.barKg !== undefined ? parseNum(e.barKg) : getBarKg(key, (e && e.mult) || 1);
+  }
+  function setVol(w, r, mult, barKg) {
+    return Math.round((parseNum(w) * mult + (barKg || 0)) * parseNum(r) * 10) / 10;
   }
 
   function loadDraft() {
@@ -3029,6 +3125,7 @@
     if (!p || p.dataset.built !== '1') return;
     var mode = p.dataset.mode || 'kg';
     var mult = mode === 'tempo' ? 1 : getMult(key);
+    var barKg = mode === 'kg' ? getBarKg(key, mult) : 0;
     var total = 0;
     p.querySelectorAll('.set-row').forEach(function(row) {
       var t = isTouched(row), v = 0, txt = '—';
@@ -3039,7 +3136,7 @@
         v = t ? parseNum(effW(row)) : 0;
         if (v > 0) txt = v + ' s';
       } else {
-        v = t ? setVol(effW(row), effR(row), mult) : 0;
+        v = t ? setVol(effW(row), effR(row), mult, barKg) : 0;
         if (v > 0) txt = fmtVol(v) + ' kg';
       }
       row.querySelector('.set-v').textContent = txt;
@@ -3214,16 +3311,18 @@
       if (!p || p.dataset.built !== '1') return;
       var mode = p.dataset.mode || 'kg';
       var mult = mode === 'tempo' ? 1 : getMult(key); // nos segundos o ×2 não conta
+      var barCode = mode === 'kg' ? getBarCode(key) : '';
+      var barKg = barKgOf(barCode, mult);
       var sets = [], vol = 0;
       readRows(p).forEach(function(s) {
         if (!s.touched || parseNum(s.r) <= 0) return;
-        var v = setVol(s.w, s.r, mult);
+        var v = setVol(s.w, s.r, mult, barKg);
         sets.push({ w: s.w.trim(), r: s.r.trim(), vol: v });
         vol += v;
       });
       if (!sets.length) return;
       vol = Math.round(vol * 10) / 10;
-      exs[key] = { mult: mult, sets: sets, vol: vol };
+      exs[key] = { mult: mult, bar: barCode, barKg: barKg, sets: sets, vol: vol };
       count++;
       total += vol;
     });
@@ -3306,6 +3405,7 @@
   addDeleteButtons();
   addDragHandles();
   addWeightSteppers();
+  addBarToggles();
   addSetPanels();
   initWorkoutBars();
   initExerciseSorting();
