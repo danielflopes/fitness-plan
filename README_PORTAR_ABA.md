@@ -57,11 +57,11 @@ Por cima de tudo há um cabeçalho fixo com o título, o perfil (`Male · 35 · 
 
 | Dia | Sessão | Linha secundária |
 |---|---|---|
-| Mon | Day A — Shoulders + Chest | + 🧘 mobility · 🏃 cardio (walk/bike/run) · 🦵 Achilles daily |
+| Mon | Day A — Shoulders | + 🧘 mobility · 🏃 cardio (walk/bike/run) · 🦵 Achilles daily |
 | Tue | Day C — Arms | idem |
 | Wed | Rest *(descanso)* | idem |
 | Thu | Day B — Legs & Glutes | idem |
-| Fri | Day D — Shoulders + Quads + Core | idem |
+| Fri | Day D — Chest + Shoulders + Legs + Core | idem |
 | Sat | Cardio (30 min, low-impact) + tag "Outdoors" | + 🧘 mobility · 🦵 Achilles daily |
 | Sun | Full Rest *(descanso)* | idem |
 
@@ -249,7 +249,7 @@ Imagens: `https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exerci
 | D | `wA-6` | Hanging Leg Raises | Core | Controlled, no swinging. | — kg | `Hanging_Leg_Raise` |
 | D | `wC-5` | Plank | Core | Squeeze glutes and abs throughout. | — s | `Plank` |
 
-Títulos e subtítulos dos dias: **A** "Shoulders + Chest" · "3 sets each · near failure"; **B** "Legs & Glutes" · "3 sets each · near failure"; **C** "Arms" · "4 exercises · 3 sets each · near failure"; **D** "Shoulders + Quads + Core" · "4 exercises · 3 sets each · near failure".
+Títulos e subtítulos dos dias: **A** "Shoulders" · "3 sets each · near failure"; **B** "Legs & Glutes" · "3 sets each · near failure"; **C** "Arms" · "4 exercises · 3 sets each · near failure"; **D** "Chest + Shoulders + Legs + Core" · "4 exercises · 3 sets each · near failure".
 
 Nomes curtos usados nos gráficos de Progress: Dumbbell OHP, Lateral Raises, Rear Delt Fly, Face Pulls, Bench Press, Push-ups, Barbell Back Squat, Romanian Deadlift, Hip Thrust, Glute Step Downs, Leg Press, Barbell Bicep Curl, Hammer Curls, Skull Crushers, Tricep Dips, Lateral Raises, Leg Press, Hanging Leg Raises, Plank.
 
