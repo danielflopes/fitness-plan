@@ -107,11 +107,13 @@
   .set-input::placeholder { color: var(--faint); font-weight: 400; font-size: 12px; }
   .set-x { color: var(--faint); font-size: 12px; }
   .set-v { flex: 1; text-align: right; font-family: monospace; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .set-load { font-family: monospace; font-size: 12px; font-weight: 700; color: var(--green); white-space: nowrap; flex-shrink: 0; }
+  .set-load.ghost { opacity: .5; }
   .set-rm { width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--border); background: var(--surface); color: var(--muted); font-size: 15px; line-height: 1; padding: 0; cursor: pointer; }
   /* Exercícios sem peso: esconde-se a caixa que não faz sentido, em vez de
      obrigar a inventar um valor. Os campos ficam no DOM para não partir a leitura. */
-  .set-row.mode-bw .set-w, .set-row.mode-bw .set-x { display: none; }
-  .set-row.mode-tempo .set-x, .set-row.mode-tempo .set-r { display: none; }
+  .set-row.mode-bw .set-w, .set-row.mode-bw .set-x, .set-row.mode-bw .set-load { display: none; }
+  .set-row.mode-tempo .set-x, .set-row.mode-tempo .set-r, .set-row.mode-tempo .set-load { display: none; }
   .set-u { font-family: monospace; font-size: 11px; color: var(--muted); flex-shrink: 0; }
   /* Exercícios sem peso não precisam do campo de kg nem do ×1/×2 */
   .ex.no-weight .weight-wrap { visibility: hidden; } /* reserva o espaço para as imagens ficarem alinhadas */
@@ -3089,6 +3091,7 @@
       '<span class="set-x">×</span>' +
       '<input class="set-input set-r" type="text" inputmode="numeric" placeholder="' + esc(phReps) + '" value="' + esc(r) + '" aria-label="Repetições do set ' + n + '">' +
       (unit ? '<span class="set-u">' + unit + '</span>' : '') +
+      '<span class="set-load"></span>' +
       '<span class="set-v">—</span>' +
       '<button type="button" class="set-rm" title="Remover set">−</button>';
     return row;
@@ -3174,6 +3177,12 @@
         if (v > 0) txt = fmtVol(v) + ' kg';
       }
       row.querySelector('.set-v').textContent = txt;
+      var ld = row.querySelector('.set-load');
+      if (ld) {
+        var lw = mode === 'kg' ? parseNum(effW(row)) : 0;
+        ld.textContent = lw > 0 ? '= ' + fmtVol(Math.round((lw * mult + barKg) * 10) / 10) + ' kg' : '';
+        ld.classList.toggle('ghost', !t);
+      }
       total += v;
     });
     total = Math.round(total * 10) / 10;
