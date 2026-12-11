@@ -97,7 +97,6 @@
   .ex-last:empty { display: none; }
   /* Caixa antiga do peso (editável) já não é usada na aba Training: o peso vem dos sets */
   .ex .weight-wrap .weight-input, .ex .weight-wrap .step-toggle { display: none; }
-  .ex-vol { font-family: monospace; font-size: 11px; font-weight: 700; color: var(--green); }
   .sets-panel { display: none; flex: 0 0 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px 10px; margin-top: 6px; }
   .sets-panel.open { display: block; }
   .set-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
@@ -1201,6 +1200,7 @@
       });
       updateExTotal(k);
     });
+    applyLastHints();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(pushToGist, 1200);
     showSyncStatus('saving…', 'var(--amber)');
@@ -1220,6 +1220,7 @@
       try { localStorage.setItem('fp-m-' + k, val); } catch(e) {}
       updateExTotal(k);
     });
+    applyLastHints();
     clearTimeout(saveTimer);
     saveTimer = setTimeout(pushToGist, 1200);
     showSyncStatus('saving…', 'var(--amber)');
@@ -3019,18 +3020,61 @@
       var tag = document.getElementById('exl-' + key);
       if (tag) {
         // A unidade da última sessão segue o tipo do exercício
+        var lastTxt = '', prTxt = '', unitTxt = mode === 'tempo' ? ' s' : (mode === 'bw' ? ' reps' : ' kg');
         if (mode === 'tempo') {
           var sec = last ? maxW(last) : 0;
-          tag.textContent = sec > 0 ? 'última: ' + fmtVol(sec) + ' s' : '';
+          var prS = 0;
+          (gistData.sessions || []).forEach(function(ss) {
+            exGroup(key).forEach(function(k) {
+              var ee = ss.exercises && ss.exercises[k];
+              if (ee && ee.sets) ee.sets.forEach(function(st) { var x = parseNum(st.w); if (x > prS) prS = x; });
+            });
+          });
+          if (sec > 0) lastTxt = fmtVol(sec);
+          if (prS > 0) prTxt = fmtVol(prS);
         } else if (mode === 'bw') {
-          var reps = 0;
+          var reps = 0, prR = 0;
           (last || []).forEach(function(st) { var r = parseNum(st.r); if (r > reps) reps = r; });
-          tag.textContent = reps > 0 ? 'última: ' + reps + ' reps' : '';
+          (gistData.sessions || []).forEach(function(ss) {
+            exGroup(key).forEach(function(k) {
+              var ee = ss.exercises && ss.exercises[k];
+              if (ee && ee.sets) ee.sets.forEach(function(st) { var x = parseNum(st.r); if (x > prR) prR = x; });
+            });
+          });
+          if (reps > 0) lastTxt = String(reps);
+          if (prR > 0) prTxt = String(prR);
         } else {
-          var m = last ? maxW(last) : 0;
-          if (!(m > 0)) { var old = document.getElementById('w-' + key); m = old ? parseNum(old.value) : 0; }
-          tag.textContent = m > 0 ? 'última: ' + fmtVol(m) + ' kg' : '';
+          var ls = lastSession(key), lm = 0, pr = 0;
+          if (ls) {
+            var lmult = ls.e.mult || 1, lbar = sessBarKg(ls.key, ls.e);
+            ls.e.sets.forEach(function(st) {
+              var wv = parseNum(st.w);
+              if (wv > 0) { var ld = wv * lmult + lbar; if (ld > lm) lm = ld; }
+            });
+          } else {
+            var old = document.getElementById('w-' + key), ow = old ? parseNum(old.value) : 0;
+            if (ow > 0) { var mu = getMult(key); lm = ow * mu + getBarKg(key, mu); }
+          }
+          (gistData.sessions || []).forEach(function(ss) {
+            exGroup(key).forEach(function(k) {
+              var ee = ss.exercises && ss.exercises[k];
+              if (!ee || !ee.sets) return;
+              var pm = ee.mult || 1, pb = sessBarKg(k, ee);
+              ee.sets.forEach(function(st) {
+                var wv = parseNum(st.w);
+                if (wv > 0) { var pl = wv * pm + pb; if (pl > pr) pr = pl; }
+              });
+            });
+          });
+          lm = Math.round(lm * 10) / 10;
+          pr = Math.round(pr * 10) / 10;
+          if (lm > 0) lastTxt = fmtVol(lm);
+          if (pr > 0) prTxt = fmtVol(pr);
         }
+        var parts = [];
+        if (lastTxt) parts.push('última: ' + lastTxt + unitTxt);
+        if (prTxt) parts.push('PR: ' + prTxt + unitTxt);
+        tag.textContent = parts.join(' · ');
       }
       if (p.dataset.built !== '1') return;
       p.querySelectorAll('.set-row').forEach(function(row, i) {
@@ -3066,15 +3110,21 @@
     return parseNum(r) > 0 ? String(r) : '';
   }
 
-  function lastSets(key) {
+  // Entrada do exercício na sessão mais recente que o tem: { e: entrada, key: chave }
+  function lastSession(key) {
     var s = gistData.sessions || [], keys = exGroup(key);
     for (var i = s.length - 1; i >= 0; i--) {
       for (var g = 0; g < keys.length; g++) {
         var e = s[i].exercises && s[i].exercises[keys[g]];
-        if (e && e.sets && e.sets.length) return e.sets;
+        if (e && e.sets && e.sets.length) return { e: e, key: keys[g] };
       }
     }
     return null;
+  }
+
+  function lastSets(key) {
+    var ls = lastSession(key);
+    return ls ? ls.e.sets : null;
   }
 
   function setRowEl(n, w, r, ph, phW, mode) {
@@ -3187,9 +3237,6 @@
     });
     total = Math.round(total * 10) / 10;
     p.querySelector('.set-total b').textContent = fmtVol(total);
-    var unit = mode === 'bw' ? ' reps' : (mode === 'tempo' ? ' s' : ' kg');
-    var badge = document.getElementById('exv-' + key);
-    if (badge) badge.textContent = total > 0 ? fmtVol(total) + unit : '';
   }
 
   function toggleSets(key) {
@@ -3215,14 +3262,10 @@
       caret.textContent = '▸';
       var nm = nr.querySelector('.ex-n') || nr;
       nm.insertBefore(caret, nm.firstChild);
-      var badge = document.createElement('span');
-      badge.className = 'ex-vol';
-      badge.id = 'exv-' + key;
       var lt = document.createElement('span');
       lt.className = 'ex-last';
       lt.id = 'exl-' + key;
       nr.appendChild(lt);
-      nr.appendChild(badge);
       var p = document.createElement('div');
       p.className = 'sets-panel';
       p.id = 'sp-' + key;
@@ -3403,8 +3446,6 @@
       p.dataset.built = '0';
       p.innerHTML = '';
       if (p.classList.contains('open')) ensurePanel(key);
-      var badge = document.getElementById('exv-' + key);
-      if (badge) badge.textContent = '';
     });
     workoutDraft.day = null;
     workoutDraft.start = null;
