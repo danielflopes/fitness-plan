@@ -1,8 +1,8 @@
-name: Daily Insights
+name: Weekly Insights
 
 on:
   schedule:
-    - cron: '0 6 * * *'
+    - cron: '0 8 * * 0'  # domingo 08:00 UTC (8h Lisboa no inverno, 9h no verão)
   workflow_dispatch: {}
 
 permissions:
