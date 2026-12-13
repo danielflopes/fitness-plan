@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="My Fitness Plan">
-<title>My Fitness Plan</title>
+<meta name="apple-mobile-web-app-title" content="Fitness">
+<title>Fitness</title>
 <meta name="referrer" content="no-referrer">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png">
@@ -24,25 +24,29 @@
     --purple: #6b3fba; --purple-bg: #f0eafb; --purple-bd: #c4a8ef;
   }
   html, body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; }
-  .header { background: var(--bg); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; padding: 14px 16px 0; }
-  .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
-  .header h1 { font-size: 17px; font-weight: 700; }
-  .header p { font-size: 10px; font-family: monospace; color: var(--faint); margin-top: 2px; }
-  .header-tags { display: flex; gap: 6px; }
-  .tabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tab { padding: 8px 12px; border-radius: 8px 8px 0 0; border: none; cursor: pointer; font-size: 12px; font-weight: 600; white-space: nowrap; background: transparent; color: var(--muted); }
-  .tab.active { background: var(--green); color: #fff; }
-  .tabs-row { display: flex; align-items: flex-end; }
-  .tabs-row .tabs { flex: 1; min-width: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(70% 38% at 12% -4%, rgba(26,92,184,.16), transparent 72%), radial-gradient(60% 36% at 104% 24%, rgba(15,127,86,.12), transparent 72%); }
+  .header { position: sticky; top: 0; z-index: 100; background: rgba(244,246,249,.7); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); padding: max(12px, env(safe-area-inset-top)) 16px 12px; margin-bottom: 6px; }
+  .header-top { display: flex; align-items: center; gap: 12px; max-width: 720px; margin: 0 auto; }
+  .header-title { flex: 1; min-width: 0; }
+  .header h1 { font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
+  .header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  #sync-status { font-size: 10px; font-family: monospace; color: var(--faint); max-width: 90px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .icon-btn { background: rgba(255,255,255,.6); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); border: 1px solid var(--border); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); padding: 0; }
+  .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(100% - 20px), 440px); height: 62px; display: flex; gap: 2px; padding: 5px; background: rgba(255,255,255,.72); border: 1px solid var(--border); border-radius: 34px; box-shadow: 0 10px 30px rgba(26,30,46,.15); -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); z-index: 120; }
+  .tabs button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 2px; border: 0; background: transparent; color: var(--muted); border-radius: 28px; font-size: 10.5px; font-weight: 650; font-family: inherit; cursor: pointer; transition: background .2s, color .2s; }
+  .tabs button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .tabs button[aria-selected=true] { background: var(--blue-bg); color: var(--blue); }
   .more-wrap { position: relative; flex-shrink: 0; }
-  .more-btn { font-size: 16px; line-height: 1; padding: 6px 12px; }
-  .more-menu { display: none; position: absolute; right: 0; top: 100%; margin-top: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); min-width: 140px; z-index: 200; overflow: hidden; }
+  .more-menu { display: none; position: absolute; right: 0; top: 100%; margin-top: 8px; background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 30px rgba(26,30,46,.18); min-width: 150px; z-index: 200; overflow: hidden; }
   .more-menu.open { display: block; }
-  .more-menu button { display: block; width: 100%; text-align: left; padding: 10px 14px; border: none; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
-  .more-menu button:hover { background: var(--border); }
-  .content { max-width: 720px; margin: 0 auto; padding: 14px 14px 80px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .more-menu button { display: block; width: 100%; text-align: left; padding: 12px 16px; border: none; background: transparent; color: var(--text); font-size: 14px; font-weight: 650; font-family: inherit; cursor: pointer; }
+  .more-menu button:hover { background: var(--blue-bg); }
+  .content { max-width: 720px; margin: 0 auto; padding: 8px 16px 24px; }
+  .card { background: var(--surface); border: 1px solid rgba(221,226,236,.6); border-radius: 20px; padding: 20px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(26,30,46,.04); }
   .card.amber { background: var(--amber-bg); border-color: var(--amber-bd); }
   .card.gb { border-color: var(--green-bd); }
   .stitle { font-size: 9px; font-family: monospace; text-transform: uppercase; letter-spacing: 0.12em; color: var(--faint); margin-bottom: 10px; }
@@ -167,7 +171,7 @@
   .sec.active { display: block; }
   /* ── Progress (nova página) ───────────────────────────────── */
   /* Dá-se à Progress um contentor com margens. */
-  #progress { max-width: 720px; margin: 0 auto; padding: 0 14px 80px; }
+  #progress { max-width: 720px; margin: 0 auto; padding: 8px 16px 24px; }
   .pr-sum { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; }
   .pr-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 8px; }
   .pr-v { font-family: monospace; font-size: 17px; font-weight: 700; color: var(--text); }
@@ -279,32 +283,52 @@
   /* YouTube link badge */
   .mob-yt { font-size: 10px; color: var(--blue); text-decoration: none; font-family: monospace; white-space: nowrap; padding: 1px 5px; border: 1px solid var(--blue-bd); border-radius: 4px; background: var(--blue-bg); }
   .mob-yt:hover { background: var(--blue); color: #fff; }
+  /* ── Restyle overrides (shapes / spacing) ── */
+  .stitle { font-size: 11px; letter-spacing: .1em; margin-bottom: 12px; }
+  .tag { border-radius: 99px; padding: 3px 10px; font-size: 11px; }
+  .stat, .mac, .pr-cell, .pr-delta, .pr-rec, .mstone, .ci, .alert, .pr-demo, .pr-empty { border-radius: 14px; }
+  .stat, .mac, .pr-cell, .pr-delta, .pr-rec { padding: 12px 8px; }
+  .week-row { border-radius: 12px; }
+  .sets-panel, .add-ex-form, .mob-card { border-radius: 16px; }
+  .add-ex-btn, .add-ex-sug, .add-ex-form input { border-radius: 14px; }
+  .add-ex-form-btns button { border-radius: 99px; padding: 10px; }
+  .wk-btn { border-radius: 99px; padding: 11px 18px; font-size: 14px; }
+  .pr-chip { border-radius: 99px; padding: 6px 12px; }
+  .pr-select { border-radius: 14px; }
+  .set-add, .set-addw { border-radius: 99px; }
+  .set-input, .weight-input { border-radius: 10px; }
+  .mult-toggle, .bar-toggle, .step-toggle { border-radius: 99px; }
+  .mgt, .mob-yt { border-radius: 99px; }
+  .ex-thumb, .mob-thumb { border-radius: 14px; }
+  .step-btn:active, .mult-btn.on { color: #fff; }
+  #pr-modal > *, #ex-modal > * { border-radius: 20px !important; }
+  #pr-modal, #ex-modal { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); background: rgba(26,30,46,.55) !important; }
+  #toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-size: 14px; box-shadow: 0 10px 30px rgba(26,30,46,.25); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 1000; max-width: 90%; }
+  #toast.show { opacity: 1; }
 </style>
 </head>
 <body>
 <div class="header">
   <div class="header-top">
-    <div><h1>My Fitness Plan</h1><p>Male · 35 · 72kg · 168cm · ~21% BF</p></div>
-    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
-      <div class="header-tags"><span class="tag tg">Recomp</span><span class="tag tb">3 months</span></div>
-      <span id="sync-status" style="font-size:10px;font-family:monospace;color:var(--faint)"></span>
+    <div class="header-title"><h1>Fitness</h1><p>Male · 35 · 72kg · 168cm · ~21% BF</p></div>
+    <div class="header-right">
+      <span id="sync-status"></span>
+      <div class="more-wrap">
+        <button class="icon-btn" id="more-btn" onclick="toggleMoreMenu(event)" aria-label="Mais" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></button>
+        <div class="more-menu" id="more-menu">
+          <button onclick="showTab('power');toggleMoreMenu()">⚡ Power</button>
+        </div>
+      </div>
     </div>
-  </div>
-  <div class="tabs-row">
-  <div class="tabs">
-    <button class="tab active" onclick="showTab(&#39;progress&#39;,this)">◑ Progress</button>
-    <button class="tab" onclick="showTab(&#39;training&#39;,this)">▲ Training</button>
-    <button class="tab" onclick="showTab(&#39;flexibility&#39;,this)">🧘 Flexibility</button>
-    <button class="tab" onclick="showTab(&#39;nutrition&#39;,this)">◇ Nutrition</button>
-  </div>
-  <div class="more-wrap">
-    <button class="tab more-btn" id="more-btn" onclick="toggleMoreMenu(event)" aria-label="Mais">⋮</button>
-    <div class="more-menu" id="more-menu">
-      <button onclick="showTab('power',document.getElementById('more-btn'));toggleMoreMenu()">⚡ Power</button>
-    </div>
-  </div>
   </div>
 </div>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button class="tab" role="tab" data-tab="progress" aria-selected="true" onclick="showTab('progress')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Progress</button>
+  <button class="tab" role="tab" data-tab="training" aria-selected="false" onclick="showTab('training')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Training</button>
+  <button class="tab" role="tab" data-tab="flexibility" aria-selected="false" onclick="showTab('flexibility')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 8v5M12 13l-4 7M12 13l4 7M5 10l7-2 7 2"/></svg>Flexibility</button>
+  <button class="tab" role="tab" data-tab="nutrition" aria-selected="false" onclick="showTab('nutrition')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7c-2-2.5-6-1.5-6 3 0 4 3 9 6 9s6-5 6-9c0-4.500-4-5.500-6-3z"/><path d="M12 7c0-2 1-3.500 3-4"/></svg>Nutrition</button>
+</nav>
 
   <!-- TRAINING -->
   <div id="training" class="sec">
@@ -885,9 +909,8 @@
 
   function showTab(id, el) {
     document.querySelectorAll('.sec').forEach(s => s.classList.remove('active'));
-    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tabs .tab').forEach(t => t.setAttribute('aria-selected', t.dataset.tab === id ? 'true' : 'false'));
     document.getElementById(id).classList.add('active');
-    el.classList.add('active');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (id === 'progress') renderAllCharts();
   }
