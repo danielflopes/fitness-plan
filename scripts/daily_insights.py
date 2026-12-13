@@ -52,7 +52,7 @@ def withings_refresh(client_id, client_secret, refresh_token):
     r.raise_for_status()
     d = r.json()
     if d.get("status") != 0:
-        raise RuntimeError("Withings auth falhou (status %s)" % d.get("status"))
+        raise RuntimeError("Withings auth falhou (status %s: %s)" % (d.get("status"), str(d.get("error", ""))[:120]))
     b = d["body"]
     return b["access_token"], b["refresh_token"]
 
@@ -350,6 +350,8 @@ def main(argv=None):
         return 1
     gist_write_insights(os.environ["GIST_ID"], os.environ["GIST_TOKEN"], insights)
     print("insights.json escrito (%d erros)" % len(insights["errors"]))
+    for err in insights["errors"]:
+        print(" -", err)
     return 0
 
 
