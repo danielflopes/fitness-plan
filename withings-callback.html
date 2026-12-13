@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="pt"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex"><title>Withings · Fitness</title>
+<style>body{font:17px -apple-system,sans-serif;background:#f4f6f9;color:#1a1e2e;display:grid;place-items:center;min-height:100vh;margin:0}
+.c{background:#fff;border-radius:20px;padding:24px;max-width:420px;text-align:center}code{display:block;font-size:20px;margin:14px 0;word-break:break-all}
+button{padding:12px 22px;border-radius:99px;border:0;background:#1a5cb8;color:#fff;font-size:16px;font-weight:700}</style></head>
+<body><div class="c"><p id="m">Sem código.</p><code id="k"></code><button id="b" hidden>Copiar código</button></div>
+<script>
+// Stores nothing. Shows the one-time Withings code so the Mac script can swap it for a token (valid ~30 s).
+var q=new URLSearchParams(location.search),c=q.get('code'),m=document.getElementById('m');
+if(c){m.textContent='Copia este código e cola-o na janela do Mac (rápido, dura 30 s):';document.getElementById('k').textContent=c;
+var b=document.getElementById('b');b.hidden=false;b.onclick=function(){navigator.clipboard.writeText(c).then(function(){b.textContent='Copiado ✓'})};}
+else if(q.get('error')){m.textContent='A Withings devolveu um erro: '+q.get('error');}
+</script></body></html>
