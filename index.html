@@ -169,6 +169,12 @@
   .ms-d { color: var(--muted); font-size: 12px; line-height: 1.5; }
   .sec { display: none; }
   .sec.active { display: block; }
+  .ai-md p, .ai-md ul { margin: 0; } .ai-md ul { padding-left: 18px; margin: 4px 0 10px; } .ai-md li { font-size: 13px; line-height: 1.5; color: var(--muted); margin-bottom: 3px; } .ai-md .ai-h { font-size: 13px; font-weight: 700; color: var(--text); margin-top: 8px; }
+  .ai-meta { font-size: 11px; color: var(--faint); font-family: monospace; }
+  .ai-btn { border: 1px solid var(--blue-bd); background: var(--blue-bg); color: var(--blue); border-radius: 999px; padding: 7px 14px; font-size: 12px; font-weight: 650; font-family: inherit; cursor: pointer; }
+  .ai-btn:disabled { opacity: .6; cursor: default; }
+  .ai-msg { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .ai-old { text-decoration: line-through; color: var(--faint); font-size: 10px; font-weight: 400; margin-left: 4px; }
   /* ── Progress (nova página) ───────────────────────────────── */
   /* Dá-se à Progress um contentor com margens. */
   #progress { max-width: 720px; margin: 0 auto; padding: 8px 16px 24px; }
@@ -470,18 +476,37 @@
     <div class="card">
       <div class="stitle">Calorie &amp; Macro Targets</div>
       <div style="color:var(--muted);font-size:13px;margin-bottom:12px">Slight deficit + high protein — build muscle while losing fat.</div>
-      <div class="macros">
+      <div class="macros" id="nut-macros">
         <div class="mac"><div class="mac-l">Calories</div><div class="mac-v">1,900–2,000</div><div class="mac-n">kcal/day</div></div>
         <div class="mac"><div class="mac-l">Protein</div><div class="mac-v">140–150g</div><div class="mac-n">~2g/kg BW</div></div>
         <div class="mac"><div class="mac-l">Carbs</div><div class="mac-v">180–200g</div><div class="mac-n">Around training</div></div>
         <div class="mac"><div class="mac-l">Fats</div><div class="mac-v">60–70g</div><div class="mac-n">Quality sources</div></div>
       </div>
+      <div id="nut-ai" style="display:none;margin-top:12px"></div>
     </div>
   </div>
 
   <!-- PROGRESS -->
   <div id="progress" class="sec active">
     <div class="pr-demo" id="pr-demo-banner" style="display:none">Modo demonstração — dados falsos, nada é guardado no gist.</div>
+
+    <!-- Análise IA -->
+    <div class="card" id="ai-card">
+      <div class="stitle">Análise IA</div>
+      <div class="ai-md" id="ai-body"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap">
+        <span class="ai-meta" id="ai-date"></span>
+        <button class="ai-btn" id="ai-refresh" type="button" onclick="refreshInsights()">Atualizar agora</button>
+      </div>
+      <div class="ai-msg" id="ai-msg" style="display:none"></div>
+    </div>
+
+    <!-- Corpo (Withings) -->
+    <div class="card" id="body-card">
+      <div class="stitle">Corpo (Withings)</div>
+      <div class="pr-sum" id="body-sum"></div>
+      <div class="pr-chart-wrap" id="body-chart-wrap" style="height:200px;margin-top:12px"><canvas id="body-chart"></canvas></div>
+    </div>
 
     <!-- Resumo do mês -->
     <div class="card">
@@ -1241,6 +1266,157 @@
     return { sessions: sessions, history: history };
   }
 
+
+  // ── Insights IA (gist: insights.json) ───────────────────────
+  var insights = null;
+  var NUT_DEFAULT = { kcal: [1900, 2000], protein_g: [140, 150], carbs_g: [180, 200], fat_g: [60, 70] };
+
+  function escHtml(t) {
+    return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtDM(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var p = function(n) { return String(n).padStart(2, '0'); };
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1);
+  }
+  function fmtDMHM(iso) {
+    var d = new Date(iso);
+    if (isNaN(d)) return '';
+    var p = function(n) { return String(n).padStart(2, '0'); };
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  // Markdown mínimo e seguro: escapa tudo, depois **negrito** e linhas "- "
+  function mdToHtml(md) {
+    var out = '', inList = false;
+    String(md || '').split(/\r?\n/).forEach(function(line) {
+      var t = line.trim();
+      var bold = function(x) { return escHtml(x).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); };
+      if (/^- /.test(t)) {
+        if (!inList) { out += '<ul>'; inList = true; }
+        out += '<li>' + bold(t.slice(2)) + '</li>';
+      } else {
+        if (inList) { out += '</ul>'; inList = false; }
+        if (t) out += '<div class="ai-h">' + bold(t) + '</div>';
+      }
+    });
+    if (inList) out += '</ul>';
+    return out;
+  }
+  function readInsights(data) {
+    var f = data && data.files && data.files['insights.json'];
+    if (!f) { insights = null; renderInsights(); return; }
+    var apply = function(txt) {
+      try { insights = JSON.parse(txt); } catch (e) { insights = null; }
+      renderInsights();
+    };
+    if (f.truncated && f.raw_url) {
+      fetch(f.raw_url).then(function(r) { return r.text(); }).then(apply).catch(function() { renderInsights(); });
+    } else apply(f.content || '');
+  }
+  function rangeTxt(r, unit) {
+    return (r && r.length === 2) ? (r[0] === r[1] ? r[0] : r[0] + '–' + r[1]) + (unit || '') : '—';
+  }
+  function renderNutritionAI() {
+    var wrap = document.getElementById('nut-macros'), note = document.getElementById('nut-ai');
+    if (!wrap || !note) return;
+    var n = insights && insights.nutrition;
+    if (!n || !n.kcal) { note.style.display = 'none'; return; }
+    var prev = insights.previous_nutrition || {};
+    var rows = [['Calories', 'kcal', 'kcal/day', ''], ['Protein', 'protein_g', '~2g/kg BW', 'g'],
+                ['Carbs', 'carbs_g', 'Around training', 'g'], ['Fats', 'fat_g', 'Quality sources', 'g']];
+    wrap.innerHTML = rows.map(function(r) {
+      var cur = rangeTxt(n[r[1]], r[3]);
+      var old = prev[r[1]] ? rangeTxt(prev[r[1]], r[3]) : '';
+      var changed = old && old !== cur;
+      return '<div class="mac"><div class="mac-l">' + r[0] + '</div><div class="mac-v">' + escHtml(cur) + '</div>' +
+        (changed ? '<div class="ai-old">' + escHtml(old) + '</div>' : '') +
+        '<div class="mac-n">' + r[2] + '</div></div>';
+    }).join('');
+    note.style.display = '';
+    note.innerHTML = '<div class="ai-meta">Ajustado pela IA em ' + escHtml(fmtDM(insights.generated_at)) + '</div>' +
+      (n.why ? '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px">' + escHtml(n.why) + '</div>' : '');
+  }
+  function renderBodyCard() {
+    var sum = document.getElementById('body-sum'), wrap = document.getElementById('body-chart-wrap');
+    if (!sum) return;
+    var body = (insights && insights.body || []).filter(function(r) { return r && r.date; });
+    if (!body.length) {
+      sum.style.gridTemplateColumns = '1fr';
+      sum.innerHTML = '<div style="font-size:12px;color:var(--muted)">Sem dados do Withings ainda.</div>';
+      wrap.style.display = 'none';
+      if (charts.body) { charts.body.destroy(); charts.body = null; }
+      return;
+    }
+    sum.style.gridTemplateColumns = '';
+    wrap.style.display = '';
+    var last = function(k) { for (var i = body.length - 1; i >= 0; i--) if (body[i][k] != null) return body[i]; return null; };
+    var defs = [['weight_kg', 'Peso', 'kg'], ['fat_pct', 'Gordura', '%'], ['muscle_kg', 'Músculo', 'kg']];
+    sum.innerHTML = defs.map(function(d) {
+      var l = last(d[0]);
+      if (!l) return '<div class="pr-cell"><div class="pr-v">—</div><div class="pr-l">' + d[1] + '</div></div>';
+      var target = new Date(l.date).getTime() - 30 * 86400000, ref = null, best = Infinity;
+      body.forEach(function(r) {
+        if (r[d[0]] == null || r === l) return;
+        var diff = Math.abs(new Date(r.date).getTime() - target);
+        if (diff < best) { best = diff; ref = r; }
+      });
+      var delta = (ref && best <= 15 * 86400000) ? Math.round((l[d[0]] - ref[d[0]]) * 10) / 10 : null;
+      var dtxt = delta === null ? '' : '<div class="pr-d">' + (delta > 0 ? '+' : '') + String(delta).replace('.', ',') + ' ' + d[2] + ' vs 30 dias</div>';
+      return '<div class="pr-cell"><div class="pr-v">' + String(l[d[0]]).replace('.', ',') + '<span style="font-size:11px"> ' + d[2] + '</span></div><div class="pr-l">' + d[1] + '</div>' + dtxt + '</div>';
+    }).join('');
+    if (typeof Chart === 'undefined') return;
+    var canvas = document.getElementById('body-chart');
+    var tickStyle = { font: { size: 10, family: 'monospace' }, color: '#8a91aa' };
+    if (charts.body) charts.body.destroy();
+    charts.body = new Chart(canvas, {
+      type: 'line',
+      data: { labels: body.map(function(r) { return r.date.slice(8, 10) + '/' + r.date.slice(5, 7); }),
+        datasets: [
+          { label: 'Peso (kg)', data: body.map(function(r) { return r.weight_kg == null ? null : r.weight_kg; }), borderColor: '#1a5cb8', backgroundColor: 'rgba(26,92,184,0.08)', borderWidth: 2.5, pointRadius: body.length > 40 ? 0 : 3, spanGaps: true, tension: 0.3, yAxisID: 'y' },
+          { label: 'Gordura (%)', data: body.map(function(r) { return r.fat_pct == null ? null : r.fat_pct; }), borderColor: '#92580a', backgroundColor: 'rgba(146,88,10,0.08)', borderWidth: 2.5, pointRadius: body.length > 40 ? 0 : 3, spanGaps: true, tension: 0.3, yAxisID: 'y1' }
+        ] },
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { boxWidth: 10, font: { size: 10 } } } },
+        scales: { x: { ticks: Object.assign({ maxTicksLimit: 6 }, tickStyle), grid: { display: false } },
+          y: { position: 'left', ticks: tickStyle },
+          y1: { position: 'right', ticks: tickStyle, grid: { drawOnChartArea: false } } } }
+    });
+  }
+  function renderInsights() {
+    var b = document.getElementById('ai-body'), d = document.getElementById('ai-date');
+    if (b) {
+      if (insights && insights.summary_md) {
+        b.innerHTML = mdToHtml(insights.summary_md);
+        d.textContent = 'atualizado ' + fmtDMHM(insights.generated_at);
+      } else {
+        b.innerHTML = '<div style="font-size:13px;color:var(--muted);line-height:1.5">' +
+          (DEMO ? 'Modo demonstração — sem análise.' : 'Ainda não há análise. Carrega em “Atualizar agora” e volta daqui a uns 2 minutos.') + '</div>';
+        d.textContent = '';
+      }
+    }
+    renderBodyCard();
+    renderNutritionAI();
+  }
+  function refreshInsights() {
+    var msg = document.getElementById('ai-msg'), btn = document.getElementById('ai-refresh');
+    var show = function(t) { msg.style.display = ''; msg.textContent = t; };
+    if (DEMO) { show('Modo demonstração — nada é enviado.'); return; }
+    var token = getToken();
+    if (!token) { show('Falta o token do GitHub.'); return; }
+    btn.disabled = true;
+    fetch('https://api.github.com/repos/danielflopes/fitness-plan/actions/workflows/insights.yml/dispatches', {
+      method: 'POST',
+      headers: { Authorization: 'token ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ref: 'main' })
+    }).then(function(r) {
+      if (r.status === 204) show('A gerar… volta daqui a ~2 min');
+      else if (r.status === 403 || r.status === 404) show('O teu token não tem permissão para Actions');
+      else show('Não deu para atualizar (erro ' + r.status + ').');
+    }).catch(function() { show('Sem ligação. Tenta outra vez.'); })
+      .then(function() { setTimeout(function() { btn.disabled = false; }, 5000); });
+  }
+
   function loadWeights() {
     // Seed from localStorage immediately for instant display
     document.querySelectorAll('.weight-input').forEach(function(el) {
@@ -1267,6 +1443,7 @@
     fetch('https://api.github.com/gists/' + GIST_ID, {
       headers: { Authorization: 'token ' + token }
     }).then(function(r) { return r.json(); }).then(function(data) {
+      readInsights(data);
       var file = data.files && data.files['weights.json'];
       if (!file) return;
       gistData = JSON.parse(file.content || '{}');
@@ -2606,6 +2783,7 @@
     if (!prExercise || !exListGrouped().some(function(e) { return e.key === prExercise; })) prExercise = defaultExercise();
     var allowed = metricsFor(effType(prExercise));
     if (allowed.indexOf(prMetric) === -1) prMetric = allowed[0];
+    renderInsights();
     renderSummary();
     renderWeeks();
     renderExSelect();
