@@ -19,7 +19,13 @@ RT=$(python3 -c 'import json,sys
 try: print(json.loads(sys.argv[1]).get("refresh_token",""))
 except Exception: print("")' "$RESP")
 if [ -z "$RT" ]; then echo "A Strava recusou o código. Corre outra vez e sê rápido."; exit 1; fi
+AT=$(python3 -c 'import json,sys
+try: print(json.loads(sys.argv[1]).get("access_token",""))
+except Exception: print("")' "$RESP")
+CHK=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer $AT" "https://www.strava.com/api/v3/athlete/activities?per_page=1")
+if [ "$CHK" != "200" ]; then echo "⚠️ O Strava não deu acesso às atividades (erro $CHK). Na página do Strava deixa marcada a caixa das atividades e corre outra vez."; exit 1; fi
+echo "✓ Acesso às atividades confirmado."
 printf %s "$RT" | pbcopy
-echo "✅ Refresh token copiado. Cria no GitHub o segredo STRAVA_REFRESH_TOKEN e cola o valor."
+echo "✅ Refresh token copiado. Cola-o no segredo STRAVA_REFRESH_TOKEN (não no da Withings)."
 echo "Faltam também os segredos STRAVA_CLIENT_ID e STRAVA_CLIENT_SECRET (os mesmos valores que usaste aqui)."
-open "https://github.com/danielflopes/fitness-plan/settings/secrets/actions/new"
+open "https://github.com/danielflopes/fitness-plan/settings/secrets/actions/STRAVA_REFRESH_TOKEN"
