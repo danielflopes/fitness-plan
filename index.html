@@ -33,6 +33,14 @@
   .tabs::-webkit-scrollbar { display: none; }
   .tab { padding: 8px 12px; border-radius: 8px 8px 0 0; border: none; cursor: pointer; font-size: 12px; font-weight: 600; white-space: nowrap; background: transparent; color: var(--muted); }
   .tab.active { background: var(--green); color: #fff; }
+  .tabs-row { display: flex; align-items: flex-end; }
+  .tabs-row .tabs { flex: 1; min-width: 0; }
+  .more-wrap { position: relative; flex-shrink: 0; }
+  .more-btn { font-size: 16px; line-height: 1; padding: 6px 12px; }
+  .more-menu { display: none; position: absolute; right: 0; top: 100%; margin-top: 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.25); min-width: 140px; z-index: 200; overflow: hidden; }
+  .more-menu.open { display: block; }
+  .more-menu button { display: block; width: 100%; text-align: left; padding: 10px 14px; border: none; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+  .more-menu button:hover { background: var(--border); }
   .content { max-width: 720px; margin: 0 auto; padding: 14px 14px 80px; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
   .card.amber { background: var(--amber-bg); border-color: var(--amber-bd); }
@@ -158,8 +166,7 @@
   .sec { display: none; }
   .sec.active { display: block; }
   /* ── Progress (nova página) ───────────────────────────────── */
-  /* No HTML só o #overview está dentro de .content, por isso as outras abas
-     ficavam coladas às margens. Dá-se à Progress o mesmo contentor. */
+  /* Dá-se à Progress um contentor com margens. */
   #progress { max-width: 720px; margin: 0 auto; padding: 0 14px 80px; }
   .pr-sum { display: grid; grid-template-columns: repeat(3,1fr); gap: 7px; }
   .pr-cell { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 8px; }
@@ -283,114 +290,21 @@
       <span id="sync-status" style="font-size:10px;font-family:monospace;color:var(--faint)"></span>
     </div>
   </div>
+  <div class="tabs-row">
   <div class="tabs">
     <button class="tab active" onclick="showTab(&#39;progress&#39;,this)">◑ Progress</button>
     <button class="tab" onclick="showTab(&#39;training&#39;,this)">▲ Training</button>
     <button class="tab" onclick="showTab(&#39;flexibility&#39;,this)">🧘 Flexibility</button>
-    <button class="tab" onclick="showTab(&#39;overview&#39;,this)">◎ Overview</button>
-    <button class="tab" onclick="showTab(&#39;achilles&#39;,this)">🦵 Achilles</button>
-    <button class="tab" onclick="showTab(&#39;power&#39;,this)">⚡ Power</button>
     <button class="tab" onclick="showTab(&#39;nutrition&#39;,this)">◇ Nutrition</button>
   </div>
-</div>
-
-<div class="content" style="display:none">
-
-  <!-- OVERVIEW -->
-  <div id="overview" class="sec">
-    <div class="card">
-      <div class="stitle">3-Month Goals</div>
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="font-size:20px;flex-shrink:0">🔥</div>
-        <div style="flex:1">
-          <div style="font-weight:600;color:var(--text);font-size:13px;margin-bottom:2px">Body Fat</div>
-          <div style="color:var(--muted);font-size:11px">Lose fat through recomp — slight deficit + high protein</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0">
-          <div style="font-family:monospace;font-size:13px;color:var(--faint)">~21%</div>
-          <div style="font-family:monospace;font-size:11px;color:var(--faint);margin:1px 0">↓</div>
-          <div style="font-family:monospace;font-size:14px;font-weight:700;color:var(--green)">18–19%</div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="font-size:20px;flex-shrink:0">💪</div>
-        <div style="flex:1">
-          <div style="font-weight:600;color:var(--text);font-size:13px;margin-bottom:2px">Muscle Mass</div>
-          <div style="color:var(--muted);font-size:11px">Build lean mass with progressive overload on the 4-day split</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0">
-          <div style="font-family:monospace;font-size:13px;color:var(--faint)">~56kg LBM</div>
-          <div style="font-family:monospace;font-size:11px;color:var(--faint);margin:1px 0">↑</div>
-          <div style="font-family:monospace;font-size:14px;font-weight:700;color:var(--green)">+2kg LBM</div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="font-size:20px;flex-shrink:0">⚖️</div>
-        <div style="flex:1">
-          <div style="font-weight:600;color:var(--text);font-size:13px;margin-bottom:2px">Scale Weight</div>
-          <div style="color:var(--muted);font-size:11px">Maintain — recomp means fat out, muscle in</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0">
-          <div style="font-family:monospace;font-size:13px;color:var(--faint)">72kg</div>
-          <div style="font-family:monospace;font-size:11px;color:var(--faint);margin:1px 0">→</div>
-          <div style="font-family:monospace;font-size:14px;font-weight:700;color:var(--green)">~72kg</div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="font-size:20px;flex-shrink:0">🏃</div>
-        <div style="flex:1">
-          <div style="font-weight:600;color:var(--text);font-size:13px;margin-bottom:2px">Return to Running</div>
-          <div style="color:var(--muted);font-size:11px">Gradual return via Achilles protocol</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0">
-          <div style="font-family:monospace;font-size:13px;color:var(--faint)">Paused</div>
-          <div style="font-family:monospace;font-size:11px;color:var(--faint);margin:1px 0">→</div>
-          <div style="font-family:monospace;font-size:14px;font-weight:700;color:var(--green)">20min pain-free</div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
-        <div style="font-size:20px;flex-shrink:0">🧘</div>
-        <div style="flex:1">
-          <div style="font-weight:600;color:var(--text);font-size:13px;margin-bottom:2px">Mobility &amp; Injury Resilience</div>
-          <div style="color:var(--muted);font-size:11px">Daily 10-min routine — shoulder, Achilles &amp; knee focus</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0">
-          <div style="font-family:monospace;font-size:13px;color:var(--faint)">Never</div>
-          <div style="font-family:monospace;font-size:11px;color:var(--faint);margin:1px 0">→</div>
-          <div style="font-family:monospace;font-size:14px;font-weight:700;color:var(--green)">Daily habit</div>
-        </div>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;padding:10px 0">
-        <div style="font-size:20px;flex-shrink:0">😴</div>
-        <div style="flex:1">
-          <div style="font-weight:600;color:var(--text);font-size:13px;margin-bottom:2px">Sleep Consistency</div>
-          <div style="color:var(--muted);font-size:11px">Your #1 lever for training consistency — protect it</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0">
-          <div style="font-family:monospace;font-size:13px;color:var(--faint)">6–7h</div>
-          <div style="font-family:monospace;font-size:11px;color:var(--faint);margin:1px 0">→</div>
-          <div style="font-family:monospace;font-size:14px;font-weight:700;color:var(--green)">7.5h</div>
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <div class="stitle">Weekly Schedule</div>
-      <div class="week-row ad"><span class="wday">Mon</span><div class="wsess">Day A — Shoulders<span class="wwalk">+ 🧘 mobility · 🏃 cardio (walk/bike/run) · 🦵 Achilles daily</span></div></div>
-      <div class="week-row ad"><span class="wday">Tue</span><div class="wsess">Day C — Arms<span class="wwalk">+ 🧘 mobility · 🏃 cardio (walk/bike/run) · 🦵 Achilles daily</span></div></div>
-      <div class="week-row rd"><span class="wday">Wed</span><div class="wsess">Rest<span class="wwalk">+ 🧘 mobility · 🏃 cardio (walk/bike/run) · 🦵 Achilles daily</span></div></div>
-      <div class="week-row ad"><span class="wday">Thu</span><div class="wsess">Day B — Legs &amp; Lower Back<span class="wwalk">+ 🧘 mobility · 🏃 cardio (walk/bike/run) · 🦵 Achilles daily</span></div></div>
-      <div class="week-row ad"><span class="wday">Fri</span><div class="wsess">Day D — Chest + Shoulders + Legs + Core<span class="wwalk">+ 🧘 mobility · 🏃 cardio (walk/bike/run) · 🦵 Achilles daily</span></div></div>
-      <div class="week-row ad"><span class="wday">Sat</span><div class="wsess">Cardio (30 min, low-impact)<span class="wwalk">+ 🧘 mobility · 🦵 Achilles daily</span></div><span class="tag tg">Outdoors</span></div>
-      <div class="week-row rd"><span class="wday">Sun</span><div class="wsess">Full Rest<span class="wwalk">+ 🧘 mobility · 🏃 cardio (walk/bike/run) · 🦵 Achilles daily</span></div></div>
-      <div style="color:var(--faint);font-size:11px;margin-top:8px">Cardio is daily now — walk, bike, or run, your pick. Achilles work (see 🦵 Achilles tab) is also daily, strength day or not. On weeks with 2 gym days: move Day B to Sat. Always prioritize Day A &amp; B at the gym.</div>
-    </div>
-    <div class="card">
-      <div class="stitle">Injury &amp; Risk Flags</div>
-      <div class="alert"><span class="alert-e">🦵</span><div><div class="alert-t">Achilles Tendinopathy</div><div class="alert-d">No jump rope, no running yet. Eccentric calf protocol only. Return-to-run roadmap in the Cardio section.</div></div></div>
-      <div class="alert"><span class="alert-e">🦿</span><div><div class="alert-t">Knee Hyperextension Risk</div><div class="alert-d">Never lock out knees on squats, leg press, or lunges. Leg extension machine removed from plan.</div></div></div>
-    </div>
+  <div class="more-wrap">
+    <button class="tab more-btn" id="more-btn" onclick="toggleMoreMenu(event)" aria-label="Mais">⋮</button>
+    <div class="more-menu" id="more-menu">
+      <button onclick="showTab('power',document.getElementById('more-btn'));toggleMoreMenu()">⚡ Power</button>
     </div>
   </div>
+  </div>
+</div>
 
   <!-- TRAINING -->
   <div id="training" class="sec">
@@ -460,7 +374,7 @@
       <div style="color:var(--muted);font-size:13px;margin-bottom:12px">Every day, strength day or not: walk, bike, or run — your pick.</div>
       <div class="ci"><div style="flex:1"><div class="ci-n">Brisk Walking</div><div class="ci-nt">Outdoors, good pace, slight incline if available.</div></div><span class="tag tg">20–30 min</span></div>
       <div class="ci"><div style="flex:1"><div class="ci-n">Stationary Bike / Cycling</div><div class="ci-nt">Zone 2 — you can hold a conversation.</div></div><span class="tag tg">20–30 min</span></div>
-      <div class="ci"><div style="flex:1"><div class="ci-n">Running</div><div class="ci-nt">Only per the return-to-run protocol — see 🦵 Achilles tab.</div></div><span class="tag ta">Achilles tab</span></div>
+      <div class="ci"><div style="flex:1"><div class="ci-n">Running</div><div class="ci-nt">Only per the return-to-run protocol.</div></div></div>
     </div>
   </div>
 
@@ -502,92 +416,6 @@
       <div class="mob-ex-full" id="mob-f-pig"><div class="mob-info"><div class="mob-nr"><span class="mob-n">Pigeon Pose / Figure-4</span><span class="tag tp">Glutes</span></div><div class="mob-nt">From all fours, bring one shin forward across the body. Sink the hips toward the floor. If knees protest, lie supine and cross ankle over opposite knee (figure-4).</div></div><span class="mob-rp">45s each</span></div>
       <div class="mob-ex-full" id="mob-f-ham"><div class="mob-info"><div class="mob-nr"><span class="mob-n">Standing Hamstring Stretch</span><span class="tag tp">Hamstrings</span></div><div class="mob-nt">Heel on a low step or bench, leg straight. Hinge at the hips with a flat back until you feel the stretch. Don't round the spine.</div></div><span class="mob-rp">30s each</span></div>
       <div class="mob-ex-full" id="mob-f-ankle"><div class="mob-info"><div class="mob-nr"><span class="mob-n">Ankle Circles + Dorsiflexion</span><span class="tag tp">Achilles</span></div><div class="mob-nt">Slow controlled circles, then flex/point. Finish with loaded dorsiflexion — heel on floor, knee over toes.</div></div><span class="mob-rp">30s/ankle</span></div>
-    </div>
-  </div>
-
-  <!-- ACHILLES -->
-  <div id="achilles" class="sec">
-    <div class="card amber">
-      <div class="stitle">Achilles Rehab — Daily, Non-Negotiable</div>
-      <div style="color:var(--amber);font-weight:600;font-size:13px">Every day, AM + PM where noted. Consistency is the treatment — not intensity.</div>
-    </div>
-    <div class="card">
-      <button class="w-hdr" onclick="tw('ach-iso')">
-        <div class="w-tg"><span class="w-dl">Phase 1</span><span class="w-fc">Isometrics</span></div>
-        <span class="w-cv" id="ach-iso-c">▼</span>
-      </button>
-      <div class="w-body" id="ach-iso">
-        <div style="color:var(--text);font-weight:600;font-size:13px;margin-bottom:8px;margin-top:4px">Isometric calf holds — 5×45s, daily.</div>
-        <div class="bul"><span class="bul-d">▸</span><span><span class="bl">How</span> <span class="bd">Rise to the top of a calf raise (both feet or step edge) and hold. No movement — pure isometric tension.</span></span></div>
-        <div class="bul"><span class="bul-d">▸</span><span><span class="bl">Why first</span> <span class="bd">Isometrics reduce tendon pain fastest and don't add eccentric load while the tendon is most reactive.</span></span></div>
-        <div style="color:var(--muted);font-size:11px;margin-top:10px">Run alongside Phase 2 below once pain allows — they're not strictly sequential.</div>
-      </div>
-    </div>
-    <div class="card">
-      <button class="w-hdr" onclick="tw('ach-ecc')">
-        <div class="w-tg"><span class="w-dl">Phase 2</span><span class="w-fc">Eccentric Calf Raises</span></div>
-        <span class="w-cv" id="ach-ecc-c">▼</span>
-      </button>
-      <div class="w-body" id="ach-ecc">
-        <div style="color:var(--text);font-weight:600;font-size:13px;margin-bottom:8px;margin-top:4px">3×15 eccentric calf raises on a step, twice daily (AM + PM). Takes 6–12 weeks — consistency is everything.</div>
-        <div class="bul"><span class="bul-d">▸</span><span><span class="bl">How</span> <span class="bd">Rise on <strong>both feet</strong>. Lower slowly on <strong>affected leg only</strong> over 3 seconds.</span></span></div>
-        <div class="wm-l" style="margin-top:10px">Progression</div>
-        <div class="bul"><span class="bul-d">▸</span><span><span class="bl">Wk 1–2</span> <span class="bd">Bilateral concentric + bilateral eccentric — both feet lower together.</span></span></div>
-        <div class="bul"><span class="bul-d">▸</span><span><span class="bl">Wk 3–6</span> <span class="bd">Bilateral concentric + <strong>unilateral eccentric</strong> — alternating sides, 3s down.</span></span></div>
-        <div style="color:var(--muted);font-size:11px;margin-top:10px">Gate to Phase 3: pain ≤2/10 for 5 consecutive sessions + 25+ single-leg calf raises both sides.</div>
-      </div>
-    </div>
-    <div class="card">
-      <button class="w-hdr" onclick="tw('ach-hsr')">
-        <div class="w-tg"><span class="w-dl">Phase 3</span><span class="w-fc">Weighted Calf Raises</span></div>
-        <span class="w-cv" id="ach-hsr-c">▼</span>
-      </button>
-      <div class="w-body" id="ach-hsr">
-        <div style="color:var(--text);font-weight:600;font-size:13px;margin-bottom:8px;margin-top:4px">Heavy slow resistance (HSR) calf raises — 3×8 at a tolerable load, once Phase 2 is cleared.</div>
-        <div class="bul"><span class="bul-d">▸</span><span><span class="bl">How</span> <span class="bd">Weighted (barbell, DB, or plate on lap seated) calf raise, 3s up + 3s down, full range. Add load week to week as pain allows.</span></span></div>
-        <div class="bul"><span class="bul-d">▸</span><span><span class="bl">Why</span> <span class="bd">Builds tendon capacity for real load — the step between rehab reps and running.</span></span></div>
-      </div>
-    </div>
-    <div class="card">
-      <button class="w-hdr" onclick="tw('ach-plyo')">
-        <div class="w-tg"><span class="w-dl">Phase 4</span><span class="w-fc">Plyometrics / Jumps</span></div>
-        <span class="w-cv" id="ach-plyo-c">▼</span>
-      </button>
-      <div class="w-body" id="ach-plyo">
-        <div style="color:var(--amber);font-weight:600;font-size:13px;margin-bottom:8px;margin-top:4px">Only once running is pain-free. One at a time — reactive loading is a stressor.</div>
-        <div id="mob-later-card">
-        <div class="mob-r" id="mob-later-1">
-          <div style="flex:1"><div class="mob-nr"><span class="mob-n">Broad Jump</span><span class="tag ta">Phase 4</span></div><div class="mob-nt">Pair with RDL on Day B. Hinge back, then explode forward as far as possible. Land soft on both feet, reset fully, repeat. 3–5 jumps per RDL set.</div></div>
-          <span class="mob-rp">3–5 reps</span>
-        </div>
-        <div class="mob-r" id="mob-later-2">
-          <div style="flex:1"><div class="mob-nr"><span class="mob-n">Vertical Jump (Squat Pairing)</span><span class="tag ta">Phase 4</span></div><div class="mob-nt">After Day B squat working sets, do 3–5 explosive vertical jumps. Swing arms, drive knees up. The heavy squat primes the nervous system — the jump output will surprise you.</div></div>
-          <span class="mob-rp">3–5 reps</span>
-        </div>
-        <div class="mob-r" id="mob-later-3">
-          <div style="flex:1"><div class="mob-nr"><span class="mob-n">Box Jump</span><span class="tag ta">Phase 4</span></div><div class="mob-nt">Start low (30cm). Explode up, land on both feet, step down (never jump down). Goal is explosive hip extension, not height. Raise box only when landings feel effortless.</div></div>
-          <span class="mob-rp">3–5 reps</span>
-        </div>
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <button class="w-hdr" onclick="tw('ach-run')">
-        <div class="w-tg"><span class="w-dl">Return</span><span class="w-fc">Return-to-Run Protocol</span></div>
-        <span class="w-cv" id="ach-run-c">▼</span>
-      </button>
-      <div class="w-body" id="ach-run">
-        <div class="wm-l">Weeks 5–8 — Return to Run</div>
-        <div class="wm-t" style="margin-bottom:10px">Only if Achilles pain-free for 1 week straight.</div>
-        <div class="ci"><div style="flex:1"><div class="ci-n">Week 5–6</div><div class="ci-nt">Walk 3min / Jog 1min × 5 rounds (20 min total)</div></div><span class="tag tg">1×/week</span></div>
-        <div class="ci"><div style="flex:1"><div class="ci-n">Week 7</div><div class="ci-nt">Walk 2min / Jog 2min × 5 rounds (20 min total)</div></div><span class="tag tg">1×/week</span></div>
-        <div class="ci"><div style="flex:1"><div class="ci-n">Week 8</div><div class="ci-nt">Walk 1min / Jog 3min × 5 rounds (20 min total)</div></div><span class="tag tg">2×/week</span></div>
-        <div class="wm-l" style="margin-top:14px">Weeks 9–12 — Hold at Goal</div>
-        <div class="ci"><div style="flex:1"><div class="ci-n">Week 9–10</div><div class="ci-nt">20 min continuous run at 6 min/km</div></div><span class="tag tg">1×/week</span></div>
-        <div class="ci"><div style="flex:1"><div class="ci-n">Week 11</div><div class="ci-nt">Repeat 20 min run — confirm pain-free two sessions in a row</div></div><span class="tag tg">1×/week</span></div>
-        <div class="ci"><div style="flex:1"><div class="ci-n">Week 12</div><div class="ci-nt">20 min run at comfortable pace — you're back ✅ No further mileage increase, 2×/week ongoing.</div></div><span class="tag tg">1×/week</span></div>
-        <div style="color:var(--muted);font-size:11px;margin-top:10px">Stop rule: pain &gt;3/10 during or after, or &gt;24h next-day soreness → drop back one phase.</div>
-      </div>
     </div>
   </div>
 
@@ -1060,13 +888,17 @@
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
     document.getElementById(id).classList.add('active');
     el.classList.add('active');
-    // .content só envolve o #overview; quando está escondido deixava um
-    // espaço vazio no topo de todas as outras abas.
-    var cont = document.querySelector('.content');
-    if (cont) cont.style.display = (id === 'overview') ? '' : 'none';
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (id === 'progress') renderAllCharts();
   }
+  function toggleMoreMenu(e) {
+    if (e) e.stopPropagation();
+    document.getElementById('more-menu').classList.toggle('open');
+  }
+  document.addEventListener('click', function(e) {
+    var m = document.getElementById('more-menu');
+    if (m && !e.target.closest('.more-wrap')) m.classList.remove('open');
+  });
   function tw(id) {
     const b = document.getElementById(id);
     const c = document.getElementById(id + '-c');
