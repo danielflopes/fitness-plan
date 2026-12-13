@@ -38,7 +38,9 @@ SYSTEM_PROMPT = (
     '"carbs_g":[min,max], "fat_g":[min,max], "why":"..."}}. '
     'O summary_md tem 3 secções em negrito: **O que correu bem**, **A melhorar**, **Sugestão para esta semana**; '
     "cada uma com 2 a 3 linhas que começam por '- '. O campo why tem 1 a 3 frases curtas a explicar "
-    "porque estas metas (ou porque ficam iguais)."
+    "porque estas metas (ou porque ficam iguais). "
+    "Nunca menciones códigos ou chaves internas (como wD-0 ou wB-2); usa sempre os nomes dos exercícios "
+    "exatamente como te são dados."
 )
 
 
@@ -198,11 +200,13 @@ def summarize_training(weights, today=None, names=None):
     cutoff = today - timedelta(days=56)
     exercises = []
     for key, pts in series.items():
+        if key not in names:  # never send raw internal keys to the AI
+            continue
         recent = sorted((d, w) for d, w in pts.items() if d >= cutoff)
         if not recent:
             continue
         exercises.append({
-            "exercise": names.get(key, key),
+            "exercise": names[key],
             "sessions": len(recent),
             "first_top_kg": recent[0][1],
             "last_top_kg": recent[-1][1],
@@ -214,8 +218,34 @@ def summarize_training(weights, today=None, names=None):
             "exercise_top_weight_trend": exercises[:15]}
 
 
-def exercise_names(weights):
+INDEX_HTML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "index.html")
+
+
+def _unescape(s):
+    import html
+    return html.unescape(s).strip()
+
+
+def parse_index_names(html_text):
+    """key -> name from index.html: `{ key: '..', name: '..' }` entries, then ex-n / w-<key> pairs as fallback."""
     names = {}
+    for k, n in re.findall(r"""\{\s*key:\s*'([^']+)'\s*,\s*name:\s*'((?:[^'\\]|\\.)*)'\s*\}""", html_text):
+        names[k] = n.replace("\\'", "'")
+    for n, k in re.findall(r'class="ex-n">([^<]+)</span>.*?id="w-([A-Za-z0-9_-]+)"', html_text, re.S):
+        names.setdefault(k, _unescape(n))
+    return names
+
+
+def load_index_names(path=None):
+    try:
+        with open(path or INDEX_HTML, encoding="utf-8") as f:
+            return parse_index_names(f.read())
+    except OSError:
+        return {}
+
+
+def exercise_names(weights, index_path=None):
+    names = load_index_names(index_path)
     for c in (weights.get("custom") or []) if isinstance(weights, dict) else []:
         if isinstance(c, dict) and c.get("key") and c.get("name"):
             names[c["key"]] = c["name"]

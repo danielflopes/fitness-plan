@@ -37,10 +37,28 @@ def test_measures():
 def test_training():
     w = {"sessions": [{"date": "2026-12-08", "exercises": {"a": {"sets": [{"w": "37,5"}, {"w": "30"}]}}},
                       {"date": "2026-12-11", "exercises": {"a": {"sets": [{"w": "40"}]}}}, {"bad": 1}]}
-    t = di.summarize_training(w, today=date(2026, 12, 13))
+    t = di.summarize_training(w, today=date(2026, 12, 13), names={"a": "Ex A"})
     assert t["total_sessions_last_8_weeks"] == 2
     assert t["exercise_top_weight_trend"][0]["change_kg"] == 2.5
     assert di.summarize_training(None)["total_sessions_last_8_weeks"] == 0
+
+
+def test_index_names():
+    names = di.load_index_names()
+    assert names["wD-0"] == "Barbell Bicep Curl"
+    assert names["wB-2"] == "Leg Press"
+    h = '<span class="ex-n">Foo &amp; Bar</span><input id="w-zz-1">'
+    assert di.parse_index_names(h) == {"zz-1": "Foo & Bar"}  # ex-n fallback
+    n = di.exercise_names({"custom": [{"key": "c1", "name": "Mine"}, {"key": "wD-0", "name": "Curl X"}]})
+    assert n["c1"] == "Mine" and n["wD-0"] == "Curl X"
+
+
+def test_unnamed_keys_dropped():
+    w = {"sessions": [{"date": "2026-12-11", "exercises": {
+        "zz-9": {"sets": [{"w": "40"}]}, "wD-0": {"sets": [{"w": "20"}]}}}]}
+    t = di.summarize_training(w, today=date(2026, 12, 13), names=di.exercise_names(w))
+    assert [e["exercise"] for e in t["exercise_top_weight_trend"]] == ["Barbell Bicep Curl"]
+    assert "zz-9" not in json.dumps(t)
 
 
 def test_build_no_config():
