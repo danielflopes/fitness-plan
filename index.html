@@ -508,6 +508,13 @@
       <div class="pr-chart-wrap" id="body-chart-wrap" style="height:200px;margin-top:12px"><canvas id="body-chart"></canvas></div>
     </div>
 
+    <!-- Cardio (Strava) -->
+    <div class="card" id="strava-card">
+      <div class="stitle">Cardio (Strava)</div>
+      <div class="pr-sum" id="strava-sum"></div>
+      <div class="pr-chart-wrap" id="strava-chart-wrap" style="height:160px;margin-top:12px"><canvas id="strava-chart"></canvas></div>
+    </div>
+
     <!-- Resumo do mês -->
     <div class="card">
       <div class="stitle">Resumo · <span id="pr-month-label">—</span></div>
@@ -1383,6 +1390,38 @@
           y1: { position: 'right', ticks: tickStyle, grid: { drawOnChartArea: false } } } }
     });
   }
+  function renderStravaCard() {
+    var sum = document.getElementById('strava-sum'), wrap = document.getElementById('strava-chart-wrap');
+    if (!sum) return;
+    var weeks = insights && insights.strava && insights.strava.weeks;
+    if (!weeks || !weeks.length) {
+      sum.style.gridTemplateColumns = '1fr';
+      sum.innerHTML = '<div style="font-size:12px;color:var(--muted)">Sem dados do Strava ainda.</div>';
+      wrap.style.display = 'none';
+      if (charts.strava) { charts.strava.destroy(); charts.strava = null; }
+      return;
+    }
+    sum.style.gridTemplateColumns = '';
+    wrap.style.display = '';
+    var cur = weeks[weeks.length - 1] || {}, prev = weeks[weeks.length - 2] || {};
+    var defs = [['count', 'Treinos', ''], ['minutes', 'Minutos', ''], ['kcal', 'kcal', '']];
+    sum.innerHTML = defs.map(function(d) {
+      var c = cur[d[0]] || 0, p = prev[d[0]] || 0;
+      return '<div class="pr-cell"><div class="pr-v">' + c + '</div><div class="pr-l">' + d[1] +
+        ' · esta semana</div><div class="pr-d">semana passada: ' + p + '</div></div>';
+    }).join('');
+    if (typeof Chart === 'undefined') return;
+    var tickStyle = { font: { size: 10, family: 'monospace' }, color: '#8a91aa' };
+    if (charts.strava) charts.strava.destroy();
+    charts.strava = new Chart(document.getElementById('strava-chart'), {
+      type: 'bar',
+      data: { labels: weeks.map(function(w) { return (w.week_start || '').slice(8, 10) + '/' + (w.week_start || '').slice(5, 7); }),
+        datasets: [{ label: 'Minutos', data: weeks.map(function(w) { return w.minutes || 0; }), backgroundColor: '#1a5cb8', borderRadius: 4 }] },
+      options: { responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { ticks: tickStyle, grid: { display: false } }, y: { beginAtZero: true, ticks: tickStyle } } }
+    });
+  }
   function renderInsights() {
     var b = document.getElementById('ai-body'), d = document.getElementById('ai-date');
     if (b) {
@@ -1396,6 +1435,7 @@
       }
     }
     renderBodyCard();
+    renderStravaCard();
     renderNutritionAI();
   }
   function refreshInsights() {

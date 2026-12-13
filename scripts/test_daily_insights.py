@@ -61,6 +61,46 @@ def test_unnamed_keys_dropped():
     assert "zz-9" not in json.dumps(t)
 
 
+def test_strava_summary():
+    acts = [
+        {"id": 1, "name": "Secret Name", "start_date_local": "2026-12-12T07:00:00Z", "sport_type": "Run",
+         "moving_time": 1800, "distance": 5000, "calories": 400, "average_heartrate": 150.4,
+         "map": {"summary_polyline": "xyz"}, "location_city": "Lisboa"},
+        {"id": 2, "start_date_local": "2026-12-09T07:00:00Z", "sport_type": "Ride", "moving_time": 3600, "distance": 20000},
+        {"id": 3, "start_date_local": "2026-12-02T07:00:00Z", "sport_type": "Run", "moving_time": 600, "calories": 100},
+        {"id": 4, "start_date_local": "2020-01-01T07:00:00Z", "sport_type": "Run", "moving_time": 600},
+        {"bad": 1}, "x",
+    ]
+    s = di.summarize_strava(acts, today=date(2026, 12, 13))
+    assert len(s["weeks"]) == 8 and s["weeks"][-1]["week_start"] == "2026-12-07"
+    assert s["weeks"][-1] == {"week_start": "2026-12-07", "count": 2, "minutes": 90, "kcal": 400, "distance_km": 25.0}
+    assert s["weeks"][-2]["count"] == 1 and s["weeks"][-2]["kcal"] == 100
+    run = [x for x in s["by_sport"] if x["sport_type"] == "Run"][0]
+    assert run["count"] == 3 and run["kcal"] == 500
+    assert s["recent"][0] == {"date": "2026-12-12", "sport_type": "Run", "minutes": 30, "kcal": 400,
+                              "distance_km": 5.0, "avg_hr": 150}
+    dump = json.dumps(s)
+    assert "Secret" not in dump and "polyline" not in dump and "Lisboa" not in dump
+    assert di.summarize_strava(None)["recent"] == []
+
+
+def test_strava_fetch_errors_and_token(tmp_path, monkeypatch):
+    errs = []
+    assert di.fetch_strava({}, errs) is None and errs == []
+    def boom(*a): raise RuntimeError("token=abc123 failed")
+    monkeypatch.setattr(di, "strava_refresh", boom)
+    env = {"STRAVA_CLIENT_ID": "1", "STRAVA_CLIENT_SECRET": "s", "STRAVA_REFRESH_TOKEN": "r"}
+    assert di.fetch_strava(env, errs) is None
+    assert errs and "abc123" not in errs[0]
+    f = tmp_path / "srt"
+    monkeypatch.setattr(di, "strava_refresh", lambda *a: ("acc", "newrt"))
+    monkeypatch.setattr(di, "strava_list_activities", lambda *a: [
+        {"id": 9, "start_date_local": "2026-12-12T07:00:00Z", "sport_type": "Run", "moving_time": 600}])
+    monkeypatch.setattr(di, "strava_get", lambda *a, **k: {"calories": 123})
+    out = di.fetch_strava(dict(env, STRAVA_NEW_REFRESH_TOKEN_FILE=str(f)), [], now=di.datetime(2026, 12, 13, tzinfo=di.timezone.utc))
+    assert f.read_text() == "newrt" and out["recent"][0]["kcal"] == 123
+
+
 def test_build_no_config():
     out = di.build_insights({})
     assert out["nutrition"] == di.DEFAULT_NUTRITION and out["errors"]

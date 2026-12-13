@@ -4,6 +4,8 @@
 Env:
   WITHINGS_CLIENT_ID, WITHINGS_CLIENT_SECRET, WITHINGS_REFRESH_TOKEN (optional)
   NEW_REFRESH_TOKEN_FILE   file where the rotated Withings refresh token is written
+  STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET, STRAVA_REFRESH_TOKEN (optional)
+  STRAVA_NEW_REFRESH_TOKEN_FILE   file where a changed Strava refresh token is written
   GIST_ID, GIST_TOKEN      gist with weights.json (read) and insights.json (written)
   ANTHROPIC_API_KEY
 
@@ -20,6 +22,11 @@ MODEL = "claude-opus-5-5"
 TOKEN_URL = "https://wbsapi.withings.net/v2/oauth2"
 MEASURE_URL = "https://wbsapi.withings.net/measure"
 BODY_DAYS = 120
+STRAVA_TOKEN_URL = "https://www.strava.com/oauth/token"
+STRAVA_API = "https://www.strava.com/api/v3"
+STRAVA_WEEKS = 8
+STRAVA_DETAIL_WEEKS = 4
+STRAVA_MAX_DETAIL_CALLS = 40
 
 DEFAULT_NUTRITION = {
     "kcal": [1900, 2000],
@@ -40,7 +47,9 @@ SYSTEM_PROMPT = (
     "cada uma com 1 ou 2 linhas curtas (no máximo 15 palavras cada) que começam por '- '. Sê muito breve: "
     "o texto todo deve ser curto. O campo why tem 1 frase curta a explicar porque estas metas (ou porque ficam iguais). "
     "Nunca menciones códigos ou chaves internas (como wD-0 ou wB-2); usa sempre os nomes dos exercícios "
-    "exatamente como te são dados."
+    "exatamente como te são dados. "
+    "Podes usar o cardio do Strava e as calorias gastas (campo strava) para ajustar as metas de nutrição, "
+    "se esses dados existirem."
 )
 
 
@@ -111,6 +120,127 @@ def fetch_body(env, errors, now=None):
 def _safe(e):
     s = str(e)
     return re.sub(r"(token|secret|key)=[^&\s]+", r"\1=***", s)[:200]
+
+
+# ── Strava ───────────────────────────────────────────────────────────
+
+def strava_refresh(client_id, client_secret, refresh_token):
+    import requests
+    r = requests.post(STRAVA_TOKEN_URL, data={
+        "client_id": client_id, "client_secret": client_secret,
+        "refresh_token": refresh_token, "grant_type": "refresh_token"}, timeout=20)
+    r.raise_for_status()
+    d = r.json()
+    return d["access_token"], d.get("refresh_token")
+
+
+def strava_get(access_token, path, params=None):
+    import requests
+    r = requests.get(STRAVA_API + path, params=params or {},
+                     headers={"Authorization": "Bearer " + access_token}, timeout=20)
+    r.raise_for_status()
+    return r.json()
+
+
+def strava_list_activities(access_token, after_epoch):
+    out, page = [], 1
+    while page <= 10:
+        batch = strava_get(access_token, "/athlete/activities",
+                           {"after": after_epoch, "per_page": 100, "page": page})
+        if not isinstance(batch, list) or not batch:
+            break
+        out.extend(a for a in batch if isinstance(a, dict))
+        if len(batch) < 100:
+            break
+        page += 1
+    return out
+
+
+def _act_date(a):
+    return _date(a.get("start_date_local") or a.get("start_date"))
+
+
+def summarize_strava(activities, today=None):
+    """Numbers-only Strava summary (no names, titles, locations or polylines)."""
+    today = today or datetime.now(timezone.utc).date()
+    monday = today - timedelta(days=today.weekday())
+    weeks = {monday - timedelta(weeks=i): {"count": 0, "minutes": 0.0, "kcal": 0.0, "distance_km": 0.0}
+             for i in range(STRAVA_WEEKS)}
+    sports, rows = {}, []
+    for a in activities or []:
+        if not isinstance(a, dict):
+            continue
+        d = _act_date(a)
+        if not d:
+            continue
+        minutes = (to_num(a.get("moving_time")) or 0) / 60.0
+        kcal = to_num(a.get("calories")) or 0.0
+        km = (to_num(a.get("distance")) or 0) / 1000.0
+        sport = str(a.get("sport_type") or a.get("type") or "Other")
+        wk = weeks.get(d - timedelta(days=d.weekday()))
+        if wk is not None:
+            wk["count"] += 1
+            wk["minutes"] += minutes
+            wk["kcal"] += kcal
+            wk["distance_km"] += km
+        sp = sports.setdefault(sport, {"sport_type": sport, "count": 0, "minutes": 0.0, "kcal": 0.0})
+        sp["count"] += 1
+        sp["minutes"] += minutes
+        sp["kcal"] += kcal
+        row = {"date": d.isoformat(), "sport_type": sport, "minutes": round(minutes),
+               "kcal": round(kcal), "distance_km": round(km, 1)}
+        hr = to_num(a.get("average_heartrate"))
+        if hr:
+            row["avg_hr"] = round(hr)
+        rows.append(row)
+    rows.sort(key=lambda r: r["date"], reverse=True)
+    return {
+        "weeks": [{"week_start": k.isoformat(), "count": v["count"], "minutes": round(v["minutes"]),
+                   "kcal": round(v["kcal"]), "distance_km": round(v["distance_km"], 1)}
+                  for k, v in sorted(weeks.items())],
+        "by_sport": [{"sport_type": v["sport_type"], "count": v["count"], "minutes": round(v["minutes"]),
+                      "kcal": round(v["kcal"])}
+                     for v in sorted(sports.values(), key=lambda x: -x["count"])],
+        "recent": rows[:10],
+    }
+
+
+def fetch_strava(env, errors, now=None):
+    """Returns the Strava summary dict or None. Never raises; errors carry no secrets."""
+    cid, sec, rt = (env.get("STRAVA_CLIENT_ID"), env.get("STRAVA_CLIENT_SECRET"),
+                    env.get("STRAVA_REFRESH_TOKEN"))
+    if not (cid and sec and rt):
+        return None
+    now = now or datetime.now(timezone.utc)
+    try:
+        access, new_rt = strava_refresh(cid, sec, rt)
+        path = env.get("STRAVA_NEW_REFRESH_TOKEN_FILE")
+        if path and new_rt and new_rt != rt:
+            with open(path, "w") as f:
+                f.write(new_rt)
+        today = now.date()
+        start = today - timedelta(days=today.weekday()) - timedelta(weeks=STRAVA_WEEKS - 1)
+        after = int(datetime(start.year, start.month, start.day, tzinfo=timezone.utc).timestamp())
+        acts = strava_list_activities(access, after)
+        acts.sort(key=lambda a: str(a.get("start_date_local") or a.get("start_date") or ""), reverse=True)
+        cutoff = today - timedelta(weeks=STRAVA_DETAIL_WEEKS)
+        calls = 0
+        for a in acts:
+            d = _act_date(a)
+            if calls >= STRAVA_MAX_DETAIL_CALLS or not d or d < cutoff or a.get("id") is None:
+                continue
+            calls += 1
+            try:
+                det = strava_get(access, "/activities/%s" % a["id"])
+                if isinstance(det, dict) and det.get("calories") is not None:
+                    a["calories"] = det["calories"]
+            except Exception as e:
+                errors.append("Strava detalhe: %s" % type(e).__name__)
+                break
+        return summarize_strava(acts, today)
+    except Exception as e:
+        errors.append("Strava: %s" % type(e).__name__ + (": %s" % _safe(e)))
+        return None
 
 
 # ── Gist ─────────────────────────────────────────────────────────────
@@ -291,12 +421,15 @@ def parse_ai_response(text):
     return data["summary_md"].strip(), clamp_nutrition(data.get("nutrition") or {})
 
 
-def build_user_prompt(profile, body, training, nutrition):
-    return json.dumps({
+def build_user_prompt(profile, body, training, nutrition, strava=None):
+    payload = {
         "perfil": profile, "metas_atuais": nutrition,
         "corpo_ultimos_120_dias": body[-60:], "treino": training,
         "data_hoje": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-    }, ensure_ascii=False)
+    }
+    if strava:
+        payload["strava_cardio"] = strava
+    return json.dumps(payload, ensure_ascii=False)
 
 
 def call_claude(api_key, system, user):
@@ -315,6 +448,7 @@ def build_insights(env, dry_run=False):
     errors = []
     # 1. Withings first so the rotated token is on disk before anything else can fail
     body = fetch_body(env, errors)
+    strava = fetch_strava(env, errors)
 
     # 2. gist
     weights, previous = {}, None
@@ -345,7 +479,7 @@ def build_insights(env, dry_run=False):
         if not env.get("ANTHROPIC_API_KEY"):
             raise RuntimeError("ANTHROPIC_API_KEY em falta")
         text = call_claude(env["ANTHROPIC_API_KEY"], SYSTEM_PROMPT,
-                           build_user_prompt(PROFILE, body, training, current))
+                           build_user_prompt(PROFILE, body, training, current, strava))
         summary, nutrition = parse_ai_response(text)
     except ValueError:
         errors.append("Não consegui ler a resposta da IA. Mantive as metas anteriores.")
@@ -360,6 +494,7 @@ def build_insights(env, dry_run=False):
         "model": MODEL,
         "body": [{"date": r["date"], "weight_kg": r.get("weight_kg"), "fat_pct": r.get("fat_pct"),
                   "muscle_kg": r.get("muscle_kg")} for r in body],
+        "strava": strava,
         "summary_md": summary,
         "nutrition": nutrition,
         "previous_nutrition": current,

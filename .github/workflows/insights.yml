@@ -28,19 +28,27 @@ jobs:
           WITHINGS_CLIENT_ID: ${{ secrets.WITHINGS_CLIENT_ID }}
           WITHINGS_CLIENT_SECRET: ${{ secrets.WITHINGS_CLIENT_SECRET }}
           WITHINGS_REFRESH_TOKEN: ${{ secrets.WITHINGS_REFRESH_TOKEN }}
+          STRAVA_CLIENT_ID: ${{ secrets.STRAVA_CLIENT_ID }}
+          STRAVA_CLIENT_SECRET: ${{ secrets.STRAVA_CLIENT_SECRET }}
+          STRAVA_REFRESH_TOKEN: ${{ secrets.STRAVA_REFRESH_TOKEN }}
+          STRAVA_NEW_REFRESH_TOKEN_FILE: ${{ runner.temp }}/srt
           GIST_TOKEN: ${{ secrets.BOT_TOKEN }}
           GIST_ID: 05158301a296e8d08403c8f70c2df299
           NEW_REFRESH_TOKEN_FILE: ${{ runner.temp }}/wrt
         run: python scripts/daily_insights.py
 
-      - name: Store rotated Withings refresh token
+      - name: Store rotated refresh tokens
         if: always()
         env:
           GH_TOKEN: ${{ secrets.BOT_TOKEN }}
           NEW_REFRESH_TOKEN_FILE: ${{ runner.temp }}/wrt
+          STRAVA_NEW_REFRESH_TOKEN_FILE: ${{ runner.temp }}/srt
         run: |
           if [ -s "$NEW_REFRESH_TOKEN_FILE" ]; then
             gh secret set WITHINGS_REFRESH_TOKEN --repo "${{ github.repository }}" < "$NEW_REFRESH_TOKEN_FILE"
           else
             echo "No rotated token to store."
+          fi
+          if [ -s "$STRAVA_NEW_REFRESH_TOKEN_FILE" ]; then
+            gh secret set STRAVA_REFRESH_TOKEN --repo "${{ github.repository }}" < "$STRAVA_NEW_REFRESH_TOKEN_FILE"
           fi
