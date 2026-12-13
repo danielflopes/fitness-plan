@@ -37,8 +37,8 @@ SYSTEM_PROMPT = (
     'neste formato: {"summary_md": "...", "nutrition": {"kcal":[min,max], "protein_g":[min,max], '
     '"carbs_g":[min,max], "fat_g":[min,max], "why":"..."}}. '
     'O summary_md tem 3 secções em negrito: **O que correu bem**, **A melhorar**, **Sugestão para esta semana**; '
-    "cada uma com 2 a 3 linhas que começam por '- '. O campo why tem 1 a 3 frases curtas a explicar "
-    "porque estas metas (ou porque ficam iguais). "
+    "cada uma com 1 ou 2 linhas curtas (no máximo 15 palavras cada) que começam por '- '. Sê muito breve: "
+    "o texto todo deve ser curto. O campo why tem 1 frase curta a explicar porque estas metas (ou porque ficam iguais). "
     "Nunca menciones códigos ou chaves internas (como wD-0 ou wB-2); usa sempre os nomes dos exercícios "
     "exatamente como te são dados."
 )
