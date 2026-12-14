@@ -388,6 +388,9 @@
   body.tl-a .ex > .lx { grid-column: 1 / -1; grid-row: 3; display: block; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 16px; margin-top: 4px; }
   body.tl-a .ex > .weight-wrap { grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; gap: 8px 16px; padding: 4px 2px; }
   body.tl-a .ex > .sets-panel { grid-row: 5; }
+  .del-bottom { display: none; }
+  body.tl-a .ex > .del-btn { display: none; }
+  body.tl-a .ex:has(> .sets-panel.open) > .del-bottom { display: block; grid-column: 1 / -1; grid-row: 6; width: 100%; height: 44px; margin-top: 8px; background: none; border: 1.5px solid #dc2626; border-radius: 14px; color: #dc2626; font-size: 15px; font-weight: 700; cursor: pointer; }
   body.tl-a .ex:not(:has(> .sets-panel.open)) > .lx,
   body.tl-a .ex:not(:has(> .sets-panel.open)) > .weight-wrap { display: none; }
   /* Layout A (misto): dias no topo, controlos grandes, registo por série */
@@ -1686,6 +1689,12 @@
       if (confirm('Remove "' + name + '"?')) deleteExercise(key, exRow);
     };
     exRow.appendChild(btn);
+    var bb = document.createElement('button');
+    bb.type = 'button';
+    bb.className = 'del-bottom';
+    bb.textContent = 'Remover exercício';
+    bb.onclick = function(e) { e.stopPropagation(); btn.click(); };
+    exRow.appendChild(bb);
   }
 
   function addDeleteButtons() {
