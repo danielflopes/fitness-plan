@@ -546,6 +546,7 @@ def main(argv=None):
         return 1
     gist_write_insights(os.environ["GIST_ID"], os.environ["GIST_TOKEN"], insights)
     print("insights.json escrito (%d erros)" % len(insights["errors"]))
+    print(" dados: %d pesagens, %d treinos, gasto médio 7d=%s kcal" % (len(insights.get("body") or []), len(insights.get("workouts") or []), (insights.get("energy") or {}).get("last7_avg_total_kcal_day")))
     for err in insights["errors"]:
         print(" -", err)
     return 0
