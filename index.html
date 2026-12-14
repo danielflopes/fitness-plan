@@ -392,6 +392,35 @@
   body.tl-a .ex:not(:has(> .sets-panel.open)) > .weight-wrap { display: none; }
   body.tl-a .ex.lx-done:not(:has(> .sets-panel.open)) { opacity: .55; }
   body.tl-a .ex.lx-done .ex-n::after { content: ' ✓'; color: var(--green); font-weight: 800; }
+  /* Layout A (misto): dias no topo, controlos grandes, registo por série */
+  #ta-head { display: none; }
+  body.tl-a #ta-head { display: block; }
+  body.tl-a #training > .card.fx-hide { display: none; }
+  body.tl-a #training > .card.fx-day > .w-hdr { display: none; }
+  body.tl-a #training > .card.fx-day > .w-body { display: block; margin: 0; padding: 0; border: 0; }
+  body.tl-a .ex > .lx { text-align: center; }
+  body.tl-a .lx-sum { font-size: 13px; font-weight: 700; color: var(--green); margin-bottom: 2px; }
+  body.tl-a .lx-wrow { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; gap: 10px 14px; margin: 6px 0; }
+  body.tl-a .lx-wrow .lx-v { grid-column: 1 / -1; grid-row: 1; }
+  body.tl-a .lx-wrow .lx-b:first-child { justify-self: end; grid-row: 2; }
+  body.tl-a .lx-wrow .lx-b:last-child { justify-self: start; grid-row: 2; }
+  body.tl-a .lx-v { font-size: 64px; font-weight: 800; }
+  body.tl-a .lx-v small { font-size: 20px; }
+  body.tl-a .lx-wrow .lx-b { min-width: 76px; height: 52px; font-size: 18px; }
+  body.tl-a .lx-wrow .lx-b small { display: inline; }
+  body.tl-a .lx-rrow { justify-content: center; }
+  body.tl-a .lx-go { height: 48px; }
+  body.tl-a .ex > .sets-panel .set-rows { counter-reset: sn; }
+  body.tl-a .ex > .sets-panel .set-row { counter-increment: sn; border: 2px solid transparent; border-radius: 14px; padding: 4px 8px; cursor: pointer; }
+  body.tl-a .ex > .sets-panel .set-row.sel { border-color: var(--green); background: var(--green-bg); }
+  body.tl-a .ex > .sets-panel .set-row { display: flex; align-items: center; gap: 6px; }
+  body.tl-a .set-n { font-size: 0; width: 52px; flex: none; white-space: nowrap; }
+  body.tl-a .set-row .set-input { width: 66px; flex: none; }
+  body.tl-a .set-v { display: none; }
+  body.tl-a .set-load { margin-left: auto; font-size: 13px; }
+  body.tl-a .set-n::before { content: 'Série ' counter(sn); font-size: 13px; font-weight: 700; color: var(--muted); }
+  body.tl-a .set-rm { font-size: 0; }
+  body.tl-a .set-rm::before { content: '×'; font-size: 22px; }
 
   /* Layout B: modo foco */
   body.tl-b #training > .card { padding: 14px; }
@@ -3709,7 +3738,52 @@
   function getL() { try { var v = localStorage.getItem(KEY); return v === 'A' || v === 'B' ? v : ''; } catch(e) { return ''; } }
   function keyOf(row) { var i = row.querySelector('.weight-input'); return i ? i.id.replace('w-', '') : null; }
   function panelOf(key) { return document.getElementById('sp-' + key); }
-  function stepOf(key) { return inputMode(key) === 'tempo' ? 5 : 2.5; }
+  function isA() { return document.body.classList.contains('tl-a'); }
+  function stepOf(key) { return inputMode(key) === 'tempo' ? 5 : (isA() ? 0.5 : 2.5); }
+  // ── Layout A: série selecionada (índice por exercício) ──
+  var aSel = {}, aCnt = {}, ADKEY = 'trainLayoutDayA', aDay = 'A';
+  function selIdx(key) {
+    var rows = rowsOf(key); if (!rows.length) return -1;
+    var i = aSel[key];
+    if (i !== undefined && i >= 0 && i < rows.length) return i;
+    for (var j = 0; j < rows.length; j++) if (!isTouched(rows[j])) return j;
+    return rows.length - 1;
+  }
+  function selRow(key) { var r = rowsOf(key); var i = selIdx(key); return i < 0 ? null : r[i]; }
+  function inpNum(inp, dflt) { return inp.value.trim() ? parseNum(inp.value) : (parseNum(inp.placeholder) > 0 ? parseNum(inp.placeholder) : dflt); }
+  function stepRow(key, field, d) {
+    ensurePanel(key);
+    var row = selRow(key); if (!row) return;
+    aSel[key] = rowsOf(key).indexOf(row);
+    var inp = row.querySelector(field === 'w' ? '.set-w' : '.set-r');
+    var v = Math.round((inpNum(inp, field === 'w' ? 0 : 10) + d) * 10) / 10;
+    inp.value = fmt(Math.max(field === 'w' ? 0 : 1, v)); fire(inp);
+  }
+  function registerA(key) {
+    ensurePanel(key);
+    var rows = rowsOf(key), i = selIdx(key), row = rows[i];
+    if (row && !isTouched(row)) {
+      fillRowFromShown(key, row);
+      for (var j = i + 1; j < rows.length; j++) if (!isTouched(rows[j])) { aSel[key] = j; return; }
+      for (j = 0; j < i; j++) if (!isTouched(rows[j])) { aSel[key] = j; return; }
+      return;
+    }
+    addSetRow(key);
+    rows = rowsOf(key);
+    var nr = rows[rows.length - 1];
+    if (row) copyRow(row, nr);
+    aSel[key] = rows.length - 1;
+  }
+  function fillRowFromShown(key, row) {
+    var w = row.querySelector('.set-w'), r = row.querySelector('.set-r'), mode = inputMode(key);
+    if (mode !== 'bw') { w.value = fmt(inpNum(w, 0)); fire(w); }
+    if (mode !== 'tempo') { r.value = fmt(inpNum(r, 10)); fire(r); }
+  }
+  function copyRow(from, to) {
+    var a = from.querySelector('.set-w'), b = to.querySelector('.set-w'), c = from.querySelector('.set-r'), d = to.querySelector('.set-r');
+    if (effVal(a)) { b.value = effVal(a); fire(b); }
+    if (effVal(c)) { d.value = effVal(c); fire(d); }
+  }
   function fmt(n) { return String(Math.round(n * 10) / 10); }
   function S(key) {
     if (st[key]) return st[key];
@@ -3772,10 +3846,19 @@
     rows.forEach(function(r) { if (isTouched(r)) done++; });
     row.classList.toggle('lx-done', n > 0 && done === n);
     row.classList.toggle('lx-bw', mode === 'bw');
-    setText(lx.querySelector('.lx-sum'), n ? done + '/' + n + ' séries' : '');
-    setText(lx.querySelector('.lx-w'), fmt(s.w));
+    var shownW = s.w, shownR = s.r;
+    if (isA() && n) {
+      var prev = aCnt[key]; aCnt[key] = n;
+      if (prev !== undefined && n > prev) aSel[key] = n - 1;
+      var si = selIdx(key);
+      rows.forEach(function(r, i) { r.classList.toggle('sel', i === si); });
+      shownW = inpNum(rows[si].querySelector('.set-w'), 0);
+      shownR = inpNum(rows[si].querySelector('.set-r'), 10);
+    }
+    setText(lx.querySelector('.lx-sum'), isA() ? (n ? 'Série ' + (selIdx(key) + 1) + ' · ' + done + '/' + n + ' feitas' : '') : (n ? done + '/' + n + ' séries' : ''));
+    setText(lx.querySelector('.lx-w'), fmt(shownW));
     setText(lx.querySelector('.lx-v small'), mode === 'tempo' ? ' s' : ' kg');
-    setText(lx.querySelector('.lx-r'), String(s.r));
+    setText(lx.querySelector('.lx-r'), String(shownR));
     var wr = lx.querySelector('.lx-wrow');
     if (wr) wr.style.display = mode === 'bw' ? 'none' : '';
     var rr = lx.querySelector('.lx-rrow');
@@ -3860,12 +3943,36 @@
     if (cur) { var k = keyOf(cur); if (k) ensurePanel(k); }
   }
 
+  function renderA() {
+    if (!isA()) return;
+    var head = document.getElementById('ta-head');
+    if (!head) {
+      head = document.createElement('div'); head.id = 'ta-head';
+      var sw0 = document.getElementById('tl-switch');
+      sw0.parentNode.insertBefore(head, sw0.nextSibling);
+      head.addEventListener('click', function(e) {
+        var b = e.target.closest('[data-day]'); if (!b) return;
+        aDay = b.dataset.day; try { localStorage.setItem(ADKEY, aDay); } catch(x) {}
+        renderA();
+      });
+    }
+    var days = ['A', 'B', 'C', 'D'].filter(function(d) { return document.getElementById('w' + d); });
+    if (days.indexOf(aDay) < 0) aDay = days[0];
+    days.forEach(function(d) {
+      var c = dayCard(d); if (!c) return;
+      c.classList.toggle('fx-day', d === aDay);
+      c.classList.toggle('fx-hide', d !== aDay);
+    });
+    var h = '<div class="fx-days">' + days.map(function(d) { return '<button type="button" data-day="' + d + '" class="' + (d === aDay ? 'on' : '') + '">Dia ' + d + '</button>'; }).join('') + '</div>';
+    if (head.dataset.h !== h) { head.dataset.h = h; head.innerHTML = h; }
+  }
+
   var busy = false;
   function refreshAll() {
     if (busy) return; busy = true;
     try {
       tr.querySelectorAll('.ex').forEach(function(row) { buildEx(row); refreshEx(row); });
-      renderFx();
+      renderFx(); renderA();
     } finally { busy = false; }
   }
   var pend = null;
@@ -3877,6 +3984,10 @@
     document.querySelectorAll('#tl-switch button').forEach(function(b) { b.setAttribute('aria-pressed', b.dataset.l === v ? 'true' : 'false'); });
     if (!v) {
       tr.querySelectorAll('.fx-day, .fx-hide').forEach(function(c) { c.classList.remove('fx-day', 'fx-hide'); });
+      tr.querySelectorAll('.fx-cur').forEach(function(c) { c.classList.remove('fx-cur'); });
+    }
+    if (v === 'A') {
+      try { aDay = localStorage.getItem(ADKEY) || aDay; } catch(e) {}
       tr.querySelectorAll('.fx-cur').forEach(function(c) { c.classList.remove('fx-cur'); });
     }
     if (v === 'B') { fxInit = false; try { fxDay = localStorage.getItem(DKEY) || fxDay; } catch(e) {} }
@@ -3898,6 +4009,14 @@
     var b = e.target.closest('[data-a]');
     if (b && b.closest('.lx')) {
       var key = b.closest('.lx').dataset.key, a = b.dataset.a, s = S(key);
+      if (isA()) {
+        if (a === 'w-') stepRow(key, 'w', -stepOf(key));
+        else if (a === 'w+') stepRow(key, 'w', stepOf(key));
+        else if (a === 'r-') stepRow(key, 'r', -1);
+        else if (a === 'r+') stepRow(key, 'r', 1);
+        else if (a === 'go') registerA(key);
+        later(); return;
+      }
       if (a === 'w-') changeW(key, -stepOf(key));
       else if (a === 'w+') changeW(key, stepOf(key));
       else if (a === 'r-') s.r = Math.max(1, s.r - 1);
@@ -3912,6 +4031,15 @@
     }
     later();
   });
+  function selectFromEvent(e) {
+    if (!isA()) return;
+    var row = e.target.closest && e.target.closest('.set-row'); if (!row || e.target.closest('.set-rm')) return;
+    var p = row.closest('.sets-panel'), key = p && p.id.replace('sp-', '');
+    var i = rowsOf(key).indexOf(row);
+    if (i >= 0 && aSel[key] !== i) { aSel[key] = i; later(); }
+  }
+  tr.addEventListener('click', selectFromEvent);
+  tr.addEventListener('focusin', selectFromEvent);
   tr.addEventListener('input', later);
   new MutationObserver(later).observe(tr, { childList: true, subtree: true });
 
