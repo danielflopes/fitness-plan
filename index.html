@@ -362,6 +362,77 @@
   #pr-modal, #ex-modal { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); background: rgba(26,30,46,.55) !important; }
   #toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-size: 14px; box-shadow: 0 10px 30px rgba(26,30,46,.25); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 1000; max-width: 90%; }
   #toast.show { opacity: 1; }
+  /* ── Treino: seletor de layout (Atual / A / B) ── */
+  .tl-switch { display: flex; gap: 6px; padding: 4px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 99px; }
+  .tl-switch button { flex: 1; height: 40px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .tl-switch button[aria-pressed="true"] { background: var(--green); color: #fff; }
+  .lx, #fx-head, #fx-foot { display: none; }
+  .lx-b { flex: 0 0 auto; min-width: 48px; height: 48px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 22px; font-weight: 700; cursor: pointer; line-height: 1; }
+  .lx-b:active { background: var(--green-bg); border-color: var(--green); }
+  .lx-b small { display: none; font-size: 15px; }
+  .lx-row { display: flex; align-items: center; gap: 10px; }
+  .lx-wrow { margin-top: 4px; }
+  .lx-v { flex: 1; text-align: center; font-size: 30px; font-weight: 700; line-height: 1; }
+  .lx-v small { font-size: 13px; color: var(--faint); font-weight: 500; }
+  .lx-rrow { margin-top: 10px; font-size: 14px; color: var(--muted); }
+  .lx-rrow .lx-b { min-width: 44px; height: 44px; font-size: 20px; }
+  .lx-r { min-width: 28px; text-align: center; font-size: 20px; font-weight: 700; color: var(--text); }
+  .lx-go { margin-left: auto; height: 48px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--green); color: #fff; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .lx-go:active { opacity: .85; }
+  .lx-sum { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .lx-bubbles { display: none; }
+  .ex.no-weight .lx-wrow { display: none; }
+
+  /* Layout A: lista com − / + */
+  body.tl-a .ex { opacity: 1; }
+  body.tl-a .ex > .lx { grid-column: 1 / -1; grid-row: 3; display: block; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 16px; margin-top: 4px; }
+  body.tl-a .ex > .weight-wrap { grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; gap: 8px 16px; padding: 4px 2px; }
+  body.tl-a .ex > .sets-panel { grid-row: 5; }
+  body.tl-a .ex:not(:has(> .sets-panel.open)) > .lx,
+  body.tl-a .ex:not(:has(> .sets-panel.open)) > .weight-wrap { display: none; }
+  body.tl-a .ex.lx-done:not(:has(> .sets-panel.open)) { opacity: .55; }
+  body.tl-a .ex.lx-done .ex-n::after { content: ' ✓'; color: var(--green); font-weight: 800; }
+
+  /* Layout B: modo foco */
+  body.tl-b #training > .card { padding: 14px; }
+  body.tl-b #training > .card.fx-hide { display: none; }
+  body.tl-b #training > .card.fx-day > .w-hdr { display: none; }
+  body.tl-b #training > .card.fx-day > .w-body { display: block; margin: 0; padding: 0; border: 0; }
+  body.tl-b .fx-day .w-body > *:not(.wk-bar):not(.ex.fx-cur) { display: none; }
+  body.tl-b #fx-head { display: block; margin-bottom: 10px; }
+  .fx-days { display: flex; gap: 6px; margin-bottom: 10px; }
+  .fx-days button { flex: 1; height: 40px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface); color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .fx-days button.on { background: var(--green); border-color: var(--green); color: #fff; }
+  .fx-prog { display: flex; gap: 4px; margin-bottom: 10px; }
+  .fx-prog i { flex: 1; height: 8px; border-radius: 9px; background: var(--border); cursor: pointer; position: relative; }
+  .fx-prog i::after { content: ''; position: absolute; inset: -10px 0; }
+  .fx-prog i.d { background: var(--green); }
+  .fx-prog i.c { background: var(--amber); }
+  .fx-t span { font-size: 12px; color: var(--faint); }
+  body.tl-b .ex.fx-cur { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 6px 0 0; border: 0; }
+  body.tl-b .ex.fx-cur > .row-handle-col, body.tl-b .ex.fx-cur > .del-btn, body.tl-b .ex.fx-cur > .sets-panel, body.tl-b .ex.fx-cur .ex-caret { display: none; }
+  body.tl-b .ex.fx-cur > .ex-main { flex: 1 1 0; }
+  body.tl-b .ex.fx-cur .ex-n { font-size: 20px; }
+  body.tl-b .ex.fx-cur > .lx { display: block; order: 3; flex: 0 0 100%; }
+  body.tl-b .ex.fx-cur > .weight-wrap { order: 4; flex: 0 0 100%; justify-content: center; }
+  body.tl-b .ex.fx-cur .lx-wrow { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; gap: 10px 14px; margin: 6px 0; }
+  body.tl-b .ex.fx-cur .lx-wrow .lx-v { grid-column: 1 / -1; grid-row: 1; }
+  body.tl-b .ex.fx-cur .lx-wrow .lx-b:first-child { justify-self: end; grid-row: 2; }
+  body.tl-b .ex.fx-cur .lx-wrow .lx-b:last-child { justify-self: start; grid-row: 2; }
+  body.tl-b .ex.fx-cur .lx-v { font-size: 64px; font-weight: 800; }
+  body.tl-b .ex.fx-cur .lx-v small { font-size: 20px; }
+  body.tl-b .ex.fx-cur .lx-wrow .lx-b { min-width: 76px; height: 52px; font-size: 18px; }
+  body.tl-b .ex.fx-cur .lx-wrow .lx-b small { display: inline; }
+  body.tl-b .ex.fx-cur .lx-rrow { justify-content: center; }
+  body.tl-b .ex.fx-cur .lx-go, body.tl-b .ex.fx-cur .lx-sum { display: none; }
+  body.tl-b .ex.fx-cur .lx-bubbles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 4px; }
+  .lx-bub { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); color: var(--muted); font-family: inherit; font-weight: 700; font-size: 15px; cursor: pointer; padding: 0; }
+  .lx-bub.d { background: var(--green); border-color: var(--green); color: #fff; }
+  .lx-bub.c { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
+  body.tl-b #fx-foot { display: block; margin-top: 4px; padding-bottom: 84px; }
+  .fx-up { display: flex; justify-content: space-between; width: 100%; padding: 12px 4px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--muted); font-family: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+  .fx-cta { display: block; width: 100%; height: 56px; margin-top: 10px; border: 0; border-radius: 99px; background: var(--green); color: #fff; font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .fx-prev { display: block; width: 100%; height: 44px; margin-top: 8px; border: 1.5px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -3625,6 +3696,227 @@
   initExerciseSorting();
   initMobSorting();
   if (DEMO) { renderWorkoutBars(); renderAllCharts(); }
+</script>
+<script>
+// ── Treino: layouts Atual / A / B (só CSS + helpers; reutiliza saveW, setMult, barra, sets) ──
+(function() {
+  var KEY = 'trainLayout', DKEY = 'trainLayoutDay';
+  var st = {};            // peso/reps de trabalho por exercício
+  var fxDay = 'A', fxIdx = 0, fxInit = false;
+  var tr = document.getElementById('training');
+  if (!tr) return;
+
+  function getL() { try { var v = localStorage.getItem(KEY); return v === 'A' || v === 'B' ? v : ''; } catch(e) { return ''; } }
+  function keyOf(row) { var i = row.querySelector('.weight-input'); return i ? i.id.replace('w-', '') : null; }
+  function panelOf(key) { return document.getElementById('sp-' + key); }
+  function stepOf(key) { return inputMode(key) === 'tempo' ? 5 : 2.5; }
+  function fmt(n) { return String(Math.round(n * 10) / 10); }
+  function S(key) {
+    if (st[key]) return st[key];
+    var last = lastSets(key);
+    var w = parseNum(lastW(key, 0, last)) || 0;
+    var r = parseNum(lastR(0, last)) || 10;
+    return (st[key] = { w: w, r: r });
+  }
+  function setText(el, t) { if (el && el.textContent !== t) el.textContent = t; }
+  function rowsOf(key) { var p = panelOf(key); return p ? Array.prototype.slice.call(p.querySelectorAll('.set-row')) : []; }
+  function fire(inp) { inp.dispatchEvent(new Event('input', { bubbles: true })); }
+  function fillRow(key, row) {
+    var s = S(key), mode = inputMode(key);
+    var w = row.querySelector('.set-w'), r = row.querySelector('.set-r');
+    if (mode === 'tempo') { w.value = fmt(s.w); fire(w); return; }
+    if (mode === 'kg') { w.value = fmt(s.w); fire(w); }
+    r.value = String(s.r); fire(r);
+  }
+  function clearRow(row) {
+    var w = row.querySelector('.set-w'), r = row.querySelector('.set-r');
+    w.value = ''; r.value = ''; fire(w);
+  }
+  function register(key) {
+    ensurePanel(key);
+    var rows = rowsOf(key), t = null;
+    for (var i = 0; i < rows.length; i++) if (!isTouched(rows[i])) { t = rows[i]; break; }
+    if (!t) { addSetRow(key); rows = rowsOf(key); t = rows[rows.length - 1]; }
+    fillRow(key, t);
+  }
+  function changeW(key, d) {
+    var s = S(key);
+    s.w = Math.max(0, Math.round((s.w + d) * 10) / 10);
+    var inp = document.getElementById('w-' + key);
+    if (inp) { inp.value = fmt(s.w); saveW(key, inp.value); }
+  }
+
+  function buildEx(row) {
+    if (row.querySelector(':scope > .lx')) return;
+    var key = keyOf(row); if (!key) return;
+    var lx = document.createElement('div');
+    lx.className = 'lx'; lx.dataset.key = key;
+    lx.innerHTML =
+      '<div class="lx-sum"></div>' +
+      '<div class="lx-row lx-wrow"><button type="button" class="lx-b" data-a="w-" aria-label="Menos peso">−<small></small></button>' +
+      '<div class="lx-v"><span class="lx-w">0</span><small> kg</small></div>' +
+      '<button type="button" class="lx-b" data-a="w+" aria-label="Mais peso">+<small></small></button></div>' +
+      '<div class="lx-row lx-rrow"><span class="lx-rl">Reps</span><button type="button" class="lx-b" data-a="r-" aria-label="Menos reps">−</button>' +
+      '<b class="lx-r">10</b><button type="button" class="lx-b" data-a="r+" aria-label="Mais reps">+</button>' +
+      '<button type="button" class="lx-go" data-a="go">Registar</button></div>' +
+      '<div class="lx-bubbles"></div>';
+    var ww = row.querySelector('.weight-wrap');
+    row.insertBefore(lx, ww || row.querySelector('.sets-panel'));
+  }
+
+  function refreshEx(row) {
+    var key = keyOf(row); if (!key) return;
+    var lx = row.querySelector(':scope > .lx'); if (!lx) return;
+    var s = S(key), mode = inputMode(key);
+    var rows = rowsOf(key), n = rows.length, done = 0;
+    rows.forEach(function(r) { if (isTouched(r)) done++; });
+    row.classList.toggle('lx-done', n > 0 && done === n);
+    row.classList.toggle('lx-bw', mode === 'bw');
+    setText(lx.querySelector('.lx-sum'), n ? done + '/' + n + ' séries' : '');
+    setText(lx.querySelector('.lx-w'), fmt(s.w));
+    setText(lx.querySelector('.lx-v small'), mode === 'tempo' ? ' s' : ' kg');
+    setText(lx.querySelector('.lx-r'), String(s.r));
+    var wr = lx.querySelector('.lx-wrow');
+    if (wr) wr.style.display = mode === 'bw' ? 'none' : '';
+    var rr = lx.querySelector('.lx-rrow');
+    if (rr) rr.querySelectorAll('.lx-rl, [data-a="r-"], .lx-r, [data-a="r+"]').forEach(function(e) { e.style.display = mode === 'tempo' ? 'none' : ''; });
+    var stp = stepOf(key);
+    var bs = lx.querySelectorAll('.lx-wrow .lx-b small');
+    setText(bs[0], fmt(stp)); setText(bs[1], fmt(stp));
+    // bolas das séries (modo B)
+    var html = '', cur = -1;
+    rows.forEach(function(r, i) {
+      var t = isTouched(r);
+      if (!t && cur < 0) cur = i;
+      var lbl = t ? (mode === 'tempo' ? (r.querySelector('.set-w').value || '✓') : (r.querySelector('.set-r').value || r.querySelector('.set-r').placeholder || '✓')) : (i === cur ? '?' : String(i + 1));
+      html += '<button type="button" class="lx-bub' + (t ? ' d' : (i === cur ? ' c' : '')) + '" data-a="bub" data-i="' + i + '" aria-label="Set ' + (i + 1) + '">' + esc(lbl) + '</button>';
+    });
+    html += '<button type="button" class="lx-bub" data-a="badd" aria-label="Adicionar set">+</button>';
+    var bb = lx.querySelector('.lx-bubbles');
+    if (bb.dataset.h !== html) { bb.dataset.h = html; bb.innerHTML = html; }
+  }
+
+  // ── Modo foco ──
+  function dayEx(day) {
+    var c = document.getElementById('w' + day);
+    return c ? Array.prototype.slice.call(c.querySelectorAll(':scope > .ex')).filter(keyOf) : [];
+  }
+  function dayCard(day) { var c = document.getElementById('w' + day); return c && c.parentElement; }
+  function exIsDone(row) { return row.classList.contains('lx-done'); }
+  function tagOf(row) { var t = row.querySelector('.tag'); return t ? t.textContent : ''; }
+  function buildFx() {
+    var head = document.getElementById('fx-head'), foot = document.getElementById('fx-foot');
+    if (!head) {
+      head = document.createElement('div'); head.id = 'fx-head';
+      foot = document.createElement('div'); foot.id = 'fx-foot';
+      var sw = document.getElementById('tl-switch');
+      sw.parentNode.insertBefore(head, sw.nextSibling);
+      tr.appendChild(foot);
+      head.addEventListener('click', function(e) {
+        var b = e.target.closest('[data-day]'); if (b) { fxDay = b.dataset.day; fxIdx = 0; try { localStorage.setItem(DKEY, fxDay); } catch(x) {} fxGoFirstOpen(); renderFx(); }
+        var p = e.target.closest('[data-seg]'); if (p) { fxIdx = +p.dataset.seg; renderFx(); }
+      });
+      foot.addEventListener('click', function(e) {
+        var b = e.target.closest('[data-f]'); if (!b) return;
+        var n = dayEx(fxDay).length;
+        if (b.dataset.f === 'next') fxIdx = fxIdx + 1 < n ? fxIdx + 1 : 0;
+        else if (b.dataset.f === 'prev') fxIdx = Math.max(0, fxIdx - 1);
+        else fxIdx = +b.dataset.f;
+        renderFx(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    }
+    return { head: head, foot: foot };
+  }
+  function fxGoFirstOpen() {
+    var list = dayEx(fxDay);
+    for (var i = 0; i < list.length; i++) if (!exIsDone(list[i])) { fxIdx = i; return; }
+    fxIdx = 0;
+  }
+  function renderFx() {
+    if (!document.body.classList.contains('tl-b')) return;
+    var f = buildFx(), days = ['A', 'B', 'C', 'D'].filter(function(d) { return document.getElementById('w' + d); });
+    if (days.indexOf(fxDay) < 0) fxDay = days[0];
+    var list = dayEx(fxDay);
+    if (!fxInit && list.length) { fxInit = true; fxGoFirstOpen(); }
+    if (fxIdx >= list.length) fxIdx = Math.max(0, list.length - 1);
+    days.forEach(function(d) {
+      var c = dayCard(d); if (!c) return;
+      c.classList.toggle('fx-day', d === fxDay);
+      c.classList.toggle('fx-hide', d !== fxDay);
+    });
+    list.forEach(function(r, i) { r.classList.toggle('fx-cur', i === fxIdx); });
+    var cur = list[fxIdx];
+    var h = '<div class="fx-days">' + days.map(function(d) { return '<button type="button" data-day="' + d + '" class="' + (d === fxDay ? 'on' : '') + '">Dia ' + d + '</button>'; }).join('') + '</div>';
+    h += '<div class="fx-prog">' + list.map(function(r, i) { return '<i data-seg="' + i + '" class="' + (i === fxIdx ? 'c' : (exIsDone(r) ? 'd' : '')) + '"></i>'; }).join('') + '</div>';
+    h += '<div class="fx-t"><span>' + (list.length ? 'Exercício ' + (fxIdx + 1) + ' de ' + list.length + (cur && tagOf(cur) ? ' · ' + esc(tagOf(cur)) : '') : 'Sem exercícios neste dia') + '</span></div>';
+    if (f.head.dataset.h !== h) { f.head.dataset.h = h; f.head.innerHTML = h; }
+    var nxt = list.slice(fxIdx + 1, fxIdx + 3);
+    var ft = '';
+    nxt.forEach(function(r, i) { ft += '<button type="button" class="fx-up" data-f="' + (fxIdx + 1 + i) + '"><span>' + (i ? 'Depois' : 'Seguinte') + ': ' + esc(exName(keyOf(r))) + '</span><span>›</span></button>'; });
+    var last = fxIdx + 1 >= list.length;
+    ft += '<button type="button" class="fx-cta" data-f="next">' + (last ? 'Voltar ao primeiro ↺' : 'Próximo exercício →') + '</button>';
+    if (fxIdx > 0) ft += '<button type="button" class="fx-prev" data-f="prev">← Anterior</button>';
+    if (f.foot.dataset.h !== ft) { f.foot.dataset.h = ft; f.foot.innerHTML = ft; }
+    if (cur) { var k = keyOf(cur); if (k) ensurePanel(k); }
+  }
+
+  var busy = false;
+  function refreshAll() {
+    if (busy) return; busy = true;
+    try {
+      tr.querySelectorAll('.ex').forEach(function(row) { buildEx(row); refreshEx(row); });
+      renderFx();
+    } finally { busy = false; }
+  }
+  var pend = null;
+  function later() { if (pend) return; pend = setTimeout(function() { pend = null; refreshAll(); }, 0); }
+
+  function apply(v) {
+    document.body.classList.toggle('tl-a', v === 'A');
+    document.body.classList.toggle('tl-b', v === 'B');
+    document.querySelectorAll('#tl-switch button').forEach(function(b) { b.setAttribute('aria-pressed', b.dataset.l === v ? 'true' : 'false'); });
+    if (!v) {
+      tr.querySelectorAll('.fx-day, .fx-hide').forEach(function(c) { c.classList.remove('fx-day', 'fx-hide'); });
+      tr.querySelectorAll('.fx-cur').forEach(function(c) { c.classList.remove('fx-cur'); });
+    }
+    if (v === 'B') { fxInit = false; try { fxDay = localStorage.getItem(DKEY) || fxDay; } catch(e) {} }
+    refreshAll();
+  }
+  window.setTrainLayout = function(v) {
+    v = v === 'A' || v === 'B' ? v : '';
+    try { localStorage.setItem(KEY, v); } catch(e) {}
+    apply(v);
+  };
+
+  var sw = document.createElement('div');
+  sw.id = 'tl-switch'; sw.className = 'tl-switch'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Layout do treino');
+  sw.innerHTML = '<button type="button" data-l="">Atual</button><button type="button" data-l="A">A</button><button type="button" data-l="B">B</button>';
+  sw.addEventListener('click', function(e) { var b = e.target.closest('button'); if (b) setTrainLayout(b.dataset.l); });
+  tr.insertBefore(sw, tr.firstChild);
+
+  tr.addEventListener('click', function(e) {
+    var b = e.target.closest('[data-a]');
+    if (b && b.closest('.lx')) {
+      var key = b.closest('.lx').dataset.key, a = b.dataset.a, s = S(key);
+      if (a === 'w-') changeW(key, -stepOf(key));
+      else if (a === 'w+') changeW(key, stepOf(key));
+      else if (a === 'r-') s.r = Math.max(1, s.r - 1);
+      else if (a === 'r+') s.r = s.r + 1;
+      else if (a === 'go') register(key);
+      else if (a === 'badd') { ensurePanel(key); addSetRow(key); }
+      else if (a === 'bub') {
+        ensurePanel(key);
+        var row = rowsOf(key)[+b.dataset.i];
+        if (row) { if (isTouched(row)) clearRow(row); else fillRow(key, row); }
+      }
+    }
+    later();
+  });
+  tr.addEventListener('input', later);
+  new MutationObserver(later).observe(tr, { childList: true, subtree: true });
+
+  apply(getL());
+})();
 </script>
 
 
