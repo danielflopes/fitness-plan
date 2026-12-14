@@ -61,44 +61,76 @@ def test_unnamed_keys_dropped():
     assert "zz-9" not in json.dumps(t)
 
 
-def test_strava_summary():
-    acts = [
-        {"id": 1, "name": "Secret Name", "start_date_local": "2026-12-12T07:00:00Z", "sport_type": "Run",
-         "moving_time": 1800, "distance": 5000, "calories": 400, "average_heartrate": 150.4,
-         "map": {"summary_polyline": "xyz"}, "location_city": "Lisboa"},
-        {"id": 2, "start_date_local": "2026-12-09T07:00:00Z", "sport_type": "Ride", "moving_time": 3600, "distance": 20000},
-        {"id": 3, "start_date_local": "2026-12-02T07:00:00Z", "sport_type": "Run", "moving_time": 600, "calories": 100},
-        {"id": 4, "start_date_local": "2020-01-01T07:00:00Z", "sport_type": "Run", "moving_time": 600},
+def test_parse_workouts():
+    series = [
+        {"category": 2, "startdate": 1765526400, "enddate": 1765528200, "date": "2025-12-12",
+         "data": {"calories": 310.4, "hr_average": 150.2, "hr_max": 178, "intensity": 50, "effduration": 1700}},
+        {"category": 999, "startdate": 1765440000, "enddate": 1765441800, "data": {}},
+        {"category": 1, "date": "2025-12-10", "data": {"effduration": 600, "calories": 40}},
         {"bad": 1}, "x",
     ]
-    s = di.summarize_strava(acts, today=date(2026, 12, 13))
-    assert len(s["weeks"]) == 8 and s["weeks"][-1]["week_start"] == "2026-12-07"
-    assert s["weeks"][-1] == {"week_start": "2026-12-07", "count": 2, "minutes": 90, "kcal": 400, "distance_km": 25.0}
-    assert s["weeks"][-2]["count"] == 1 and s["weeks"][-2]["kcal"] == 100
-    run = [x for x in s["by_sport"] if x["sport_type"] == "Run"][0]
-    assert run["count"] == 3 and run["kcal"] == 500
-    assert s["recent"][0] == {"date": "2026-12-12", "sport_type": "Run", "minutes": 30, "kcal": 400,
-                              "distance_km": 5.0, "avg_hr": 150}
-    dump = json.dumps(s)
-    assert "Secret" not in dump and "polyline" not in dump and "Lisboa" not in dump
-    assert di.summarize_strava(None)["recent"] == []
+    r = di.parse_workouts(series)
+    assert r[0] == {"date": "2025-12-12", "type": "Corrida", "minutes": 30, "kcal": 310,
+                    "hr_avg": 150, "hr_max": 178, "intensity": 50}
+    assert r[1]["type"] == "Treino #999" and r[1]["kcal"] == 0 and "hr_avg" not in r[1]
+    assert r[2]["type"] == "Caminhada" and r[2]["minutes"] == 10
+    assert di.parse_workouts(None) == []
 
 
-def test_strava_fetch_errors_and_token(tmp_path, monkeypatch):
+def test_energy_and_balance():
+    act = di.parse_activity([
+        {"date": "2026-12-12", "steps": 8000, "calories": 500, "totalcalories": 2500},
+        {"date": "2026-12-11", "steps": 6000, "calories": 300, "totalcalories": 2300},
+        {"date": "2026-12-04", "steps": 4000, "calories": 200, "totalcalories": 2200},
+        {"date": "2026-12-13", "steps": 100, "calories": 10, "totalcalories": 1800},  # today: excluded
+        {"date": "bad"}, "x"])
+    wk = [{"date": "2026-12-10", "type": "Corrida", "minutes": 30, "kcal": 300},
+          {"date": "2026-12-02", "type": "Caminhada", "minutes": 20, "kcal": 100}]
+    e = di.build_energy(act, wk, {"kcal": [1900, 2000]}, today=date(2026, 12, 13))
+    assert len(e["weeks"]) == 4 and e["weeks"][-1]["week_start"] == "2026-12-07"
+    cur = e["weeks"][-1]
+    assert cur["avg_total_kcal_day"] == 2400 and cur["avg_steps"] == 7000 and cur["workouts"] == 1
+    assert cur["workout_minutes"] == 30 and cur["workout_kcal"] == 300
+    assert e["weeks"][-2]["workouts"] == 1 and e["weeks"][-2]["avg_total_kcal_day"] == 2200
+    assert e["last7_avg_total_kcal_day"] == 2400  # 12-11, 12-12 (12-04 outside 7 days)
+    b = e["balance"]
+    assert b["intake_mid_kcal"] == 1950 and b["deficit_kcal_day"] == 450 and b["status"] == "ok"
+
+
+def test_balance_status():
+    assert di.build_balance(2600, {"kcal": [1900, 2000]})["status"] == "defice_grande"
+    assert di.build_balance(2000, {"kcal": [1900, 2000]})["status"] == "defice_pequeno"
+    assert di.build_balance(1800, {"kcal": [1900, 2000]})["deficit_kcal_day"] == -150
+    assert di.build_balance(None, {"kcal": [1900, 2000]}) is None
+    assert di.build_energy({}, [], {"kcal": [1900, 2000]}, today=date(2026, 12, 13))["balance"] is None
+
+
+def test_fetch_withings(tmp_path, monkeypatch):
     errs = []
-    assert di.fetch_strava({}, errs) is None and errs == []
+    assert di.fetch_withings({}, errs)["body"] == [] and errs
+    env = {"WITHINGS_CLIENT_ID": "1", "WITHINGS_CLIENT_SECRET": "s", "WITHINGS_REFRESH_TOKEN": "r"}
+    calls = []
+    def refresh(*a):
+        calls.append(1)
+        return "acc", "newrt"
+    f = tmp_path / "wrt"
+    monkeypatch.setattr(di, "withings_refresh", refresh)
+    monkeypatch.setattr(di, "withings_getmeas", lambda *a: [])
+    def noperm(*a): raise PermissionError("x")
+    monkeypatch.setattr(di, "withings_getactivity", noperm)
+    errs = []
+    out = di.fetch_withings(dict(env, NEW_REFRESH_TOKEN_FILE=str(f)), errs)
+    assert len(calls) == 1 and f.read_text() == "newrt" and errs == [di.PERM_ERROR] and out["activity"] == {}
+    monkeypatch.setattr(di, "withings_getactivity", lambda *a: [{"date": "2026-12-12", "totalcalories": 2500}])
+    monkeypatch.setattr(di, "withings_getworkouts", lambda *a: [{"category": 6, "startdate": 1765526400,
+                                                                  "enddate": 1765528200, "data": {"calories": 200}}])
+    out = di.fetch_withings(env, [])
+    assert out["activity"]["2026-12-12"]["total_kcal"] == 2500 and out["workouts"][0]["type"] == "Bicicleta"
     def boom(*a): raise RuntimeError("token=abc123 failed")
-    monkeypatch.setattr(di, "strava_refresh", boom)
-    env = {"STRAVA_CLIENT_ID": "1", "STRAVA_CLIENT_SECRET": "s", "STRAVA_REFRESH_TOKEN": "r"}
-    assert di.fetch_strava(env, errs) is None
+    monkeypatch.setattr(di, "withings_refresh", boom)
+    errs = []
+    di.fetch_withings(env, errs)
     assert errs and "abc123" not in errs[0]
-    f = tmp_path / "srt"
-    monkeypatch.setattr(di, "strava_refresh", lambda *a: ("acc", "newrt"))
-    monkeypatch.setattr(di, "strava_list_activities", lambda *a: [
-        {"id": 9, "start_date_local": "2026-12-12T07:00:00Z", "sport_type": "Run", "moving_time": 600}])
-    monkeypatch.setattr(di, "strava_get", lambda *a, **k: {"calories": 123})
-    out = di.fetch_strava(dict(env, STRAVA_NEW_REFRESH_TOKEN_FILE=str(f)), [], now=di.datetime(2026, 12, 13, tzinfo=di.timezone.utc))
-    assert f.read_text() == "newrt" and out["recent"][0]["kcal"] == 123
 
 
 def test_build_no_config():

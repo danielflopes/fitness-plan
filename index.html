@@ -644,6 +644,12 @@
       </div>
       <div id="nut-ai" style="display:none;margin-top:12px"></div>
     </div>
+
+    <!-- Gasto vs consumo -->
+    <div class="card" id="bal-card">
+      <div class="stitle">Gasto vs consumo</div>
+      <div id="bal-body"></div>
+    </div>
   </div>
 
   <!-- PROGRESS -->
@@ -668,11 +674,12 @@
       <div class="pr-chart-wrap" id="body-chart-wrap" style="height:200px;margin-top:12px"><canvas id="body-chart"></canvas></div>
     </div>
 
-    <!-- Cardio (Strava) -->
-    <div class="card" id="strava-card">
-      <div class="stitle">Cardio (Strava)</div>
-      <div class="pr-sum" id="strava-sum"></div>
-      <div class="pr-chart-wrap" id="strava-chart-wrap" style="height:160px;margin-top:12px"><canvas id="strava-chart"></canvas></div>
+    <!-- Treinos (Withings) -->
+    <div class="card" id="wk-card">
+      <div class="stitle">Treinos (Withings)</div>
+      <div class="pr-sum" id="wk-sum"></div>
+      <div class="pr-chart-wrap" id="wk-chart-wrap" style="height:160px;margin-top:12px"><canvas id="wk-chart"></canvas></div>
+      <div id="wk-list" style="margin-top:10px"></div>
     </div>
 
     <!-- Resumo do mês -->
@@ -1550,37 +1557,66 @@
           y1: { position: 'right', ticks: tickStyle, grid: { drawOnChartArea: false } } } }
     });
   }
-  function renderStravaCard() {
-    var sum = document.getElementById('strava-sum'), wrap = document.getElementById('strava-chart-wrap');
+  function renderWorkoutsCard() {
+    var sum = document.getElementById('wk-sum'), wrap = document.getElementById('wk-chart-wrap'),
+        list = document.getElementById('wk-list');
     if (!sum) return;
-    var weeks = insights && insights.strava && insights.strava.weeks;
-    if (!weeks || !weeks.length) {
+    var weeks = insights && insights.energy && insights.energy.weeks;
+    var wks = (insights && insights.workouts) || [];
+    var hasWeeks = weeks && weeks.some(function(w) { return w.workouts || w.avg_active_kcal_day; });
+    if (!hasWeeks && !wks.length) {
       sum.style.gridTemplateColumns = '1fr';
-      sum.innerHTML = '<div style="font-size:12px;color:var(--muted)">Sem dados do Strava ainda.</div>';
-      wrap.style.display = 'none';
-      if (charts.strava) { charts.strava.destroy(); charts.strava = null; }
+      sum.innerHTML = '<div style="font-size:12px;color:var(--muted)">Sem treinos do Withings ainda.</div>';
+      wrap.style.display = 'none'; list.innerHTML = '';
+      if (charts.wk) { charts.wk.destroy(); charts.wk = null; }
       return;
     }
     sum.style.gridTemplateColumns = '';
-    wrap.style.display = '';
-    var cur = weeks[weeks.length - 1] || {}, prev = weeks[weeks.length - 2] || {};
-    var defs = [['count', 'Treinos', ''], ['minutes', 'Minutos', ''], ['kcal', 'kcal', '']];
+    var cur = (weeks && weeks[weeks.length - 1]) || {}, prev = (weeks && weeks[weeks.length - 2]) || {};
+    var defs = [['workouts', 'Treinos'], ['workout_minutes', 'Minutos'], ['workout_kcal', 'kcal']];
     sum.innerHTML = defs.map(function(d) {
-      var c = cur[d[0]] || 0, p = prev[d[0]] || 0;
-      return '<div class="pr-cell"><div class="pr-v">' + c + '</div><div class="pr-l">' + d[1] +
-        ' · esta semana</div><div class="pr-d">semana passada: ' + p + '</div></div>';
+      return '<div class="pr-cell"><div class="pr-v">' + (cur[d[0]] || 0) + '</div><div class="pr-l">' + d[1] +
+        ' · esta semana</div><div class="pr-d">semana passada: ' + (prev[d[0]] || 0) + '</div></div>';
     }).join('');
-    if (typeof Chart === 'undefined') return;
-    var tickStyle = { font: { size: 10, family: 'monospace' }, color: '#8a91aa' };
-    if (charts.strava) charts.strava.destroy();
-    charts.strava = new Chart(document.getElementById('strava-chart'), {
-      type: 'bar',
-      data: { labels: weeks.map(function(w) { return (w.week_start || '').slice(8, 10) + '/' + (w.week_start || '').slice(5, 7); }),
-        datasets: [{ label: 'Minutos', data: weeks.map(function(w) { return w.minutes || 0; }), backgroundColor: '#1a5cb8', borderRadius: 4 }] },
-      options: { responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: { x: { ticks: tickStyle, grid: { display: false } }, y: { beginAtZero: true, ticks: tickStyle } } }
-    });
+    if (hasWeeks && typeof Chart !== 'undefined') {
+      wrap.style.display = '';
+      var tickStyle = { font: { size: 10, family: 'monospace' }, color: '#8a91aa' };
+      if (charts.wk) charts.wk.destroy();
+      charts.wk = new Chart(document.getElementById('wk-chart'), {
+        type: 'bar',
+        data: { labels: weeks.map(function(w) { return (w.week_start || '').slice(8, 10) + '/' + (w.week_start || '').slice(5, 7); }),
+          datasets: [{ label: 'Minutos de treino', data: weeks.map(function(w) { return w.workout_minutes || 0; }), backgroundColor: '#1a5cb8', borderRadius: 4 }] },
+        options: { responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { x: { ticks: tickStyle, grid: { display: false } }, y: { beginAtZero: true, ticks: tickStyle } } }
+      });
+    } else wrap.style.display = 'none';
+    list.innerHTML = wks.slice(0, 5).map(function(w) {
+      return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid var(--border,#e3e6ef)">' +
+        '<span><strong>' + escHtml(w.type) + '</strong> · ' + escHtml(fmtDM(w.date)) + '</span>' +
+        '<span style="color:var(--muted)">' + (w.minutes || 0) + ' min · ' + (w.kcal || 0) + ' kcal' +
+        (w.hr_avg ? ' · FC ' + w.hr_avg : '') + '</span></div>';
+    }).join('');
+  }
+  function renderBalanceCard() {
+    var el = document.getElementById('bal-body');
+    if (!el) return;
+    var b = insights && insights.energy && insights.energy.balance;
+    if (!b) {
+      el.innerHTML = '<div style="font-size:12px;color:var(--muted)">Sem dados de gasto calórico do Withings ainda.</div>';
+      return;
+    }
+    var msgs = { ok: 'Bom défice para perder gordura sem perder músculo.',
+      defice_grande: 'Défice grande: arriscas perder músculo.',
+      defice_pequeno: 'Défice pequeno: a perda de gordura vai ser lenta.' };
+    var ok = b.status === 'ok', col = ok ? 'var(--green)' : 'var(--amber)';
+    var row = function(l, v) { return '<div style="display:flex;justify-content:space-between;font-size:13px;padding:3px 0"><span style="color:var(--muted)">' + l + '</span><strong>' + v + '</strong></div>'; };
+    el.innerHTML = row('Gastas em média (últimos 7 dias)', escHtml(b.burned_kcal_day) + ' kcal/dia') +
+      row('Meta de consumo', escHtml(b.intake_mid_kcal) + ' kcal') +
+      row('Défice estimado', '<span style="color:' + col + '">' + escHtml(b.deficit_kcal_day) + ' kcal/dia</span>') +
+      '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;color:' + col +
+      ';background:' + (ok ? 'var(--green-bg)' : 'var(--amber-bg)') + ';border:1px solid ' + (ok ? 'var(--green-bd)' : 'var(--amber-bd)') + '">' +
+      escHtml(msgs[b.status] || '') + '</div>';
   }
   function renderInsights() {
     var b = document.getElementById('ai-body'), d = document.getElementById('ai-date');
@@ -1595,7 +1631,8 @@
       }
     }
     renderBodyCard();
-    renderStravaCard();
+    renderWorkoutsCard();
+    renderBalanceCard();
     renderNutritionAI();
   }
   function refreshInsights() {

@@ -10,7 +10,8 @@ CID=$(printf %s "$CID" | tr -d '[:space:]'); CSEC=$(printf %s "$CSEC" | tr -d '[
 if [ -z "$CID" ] || [ -z "$CSEC" ]; then echo "Faltou o Client ID ou o Secret."; exit 1; fi
 STATE=$(openssl rand -hex 8)
 ENC_REDIR=$(python3 -c 'import urllib.parse,sys;print(urllib.parse.quote(sys.argv[1],safe=""))' "$REDIR")
-open "https://account.withings.com/oauth2_user/authorize2?response_type=code&client_id=$CID&scope=user.metrics&redirect_uri=$ENC_REDIR&state=$STATE"
+ENC_SCOPE=$(python3 -c 'import urllib.parse;print(urllib.parse.quote("user.metrics,user.activity",safe=""))')
+open "https://account.withings.com/oauth2_user/authorize2?response_type=code&client_id=$CID&scope=$ENC_SCOPE&redirect_uri=$ENC_REDIR&state=$STATE"
 IN=$(ask "1) Entra com a TUA conta Withings e aceita.\n2) Na página seguinte carrega em Copiar código e cola aqui. Tens 30 segundos." "")
 CODE=$(python3 -c 'import urllib.parse,sys;s=sys.argv[1].strip();print(urllib.parse.parse_qs(urllib.parse.urlparse(s).query).get("code",[""])[0] if "code=" in s else s)' "$IN")
 if [ -z "$CODE" ]; then echo "Não recebi o código. Tenta outra vez."; exit 1; fi
