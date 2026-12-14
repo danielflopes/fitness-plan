@@ -415,8 +415,8 @@
   body.tl-a .ex > .sets-panel .set-row { counter-increment: sn; border: 2px solid transparent; border-radius: 14px; padding: 4px 8px; cursor: pointer; }
   body.tl-a .ex > .sets-panel .set-row.sel { border-color: var(--green); background: var(--green-bg); }
   body.tl-a .ex > .sets-panel .set-row { display: flex; align-items: center; gap: 6px; }
-  body.tl-a .set-n { font-size: 0; width: 52px; flex: none; white-space: nowrap; }
-  body.tl-a .set-row .set-input { width: 66px; flex: none; }
+  body.tl-a .set-n { font-size: 0; width: 46px; flex: none; white-space: nowrap; }
+  body.tl-a .set-row .set-input { width: 52px; flex: none; padding: 0; text-align: center; }
   body.tl-a .set-row .set-input { pointer-events: none; border-color: transparent; background: transparent; color: var(--text); user-select: none; -webkit-user-select: none; caret-color: transparent; }
   body.tl-a .set-row .set-input::placeholder { color: var(--faint); }
   body.tl-a .set-v { display: none; }
@@ -424,6 +424,12 @@
   body.tl-a .set-n::before { content: 'Série ' counter(sn); font-size: 13px; font-weight: 700; color: var(--muted); }
   body.tl-a .set-rm { font-size: 0; }
   body.tl-a .set-rm::before { content: '×'; font-size: 22px; }
+  body.tl-a .ex > .sets-panel .set-rows { padding-right: 48px; }
+  body.tl-a .set-row { gap: 2px !important; }
+  body.tl-a .set-row .set-x { width: 14px; flex: none; }
+  body.tl-a .set-row .set-load, body.tl-a .set-row .set-v { white-space: nowrap; font-size: 12px; margin-left: auto; }
+  body.tl-a .ex > .sets-panel .set-row { position: relative; }
+  body.tl-a .set-row .set-rm { position: absolute; right: -50px; top: 50%; transform: translateY(-50%); }
 
   /* Layout B: modo foco */
   body.tl-b #training > .card { padding: 14px; }
