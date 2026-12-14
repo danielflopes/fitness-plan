@@ -417,6 +417,8 @@
   body.tl-a .ex > .sets-panel .set-row { display: flex; align-items: center; gap: 6px; }
   body.tl-a .set-n { font-size: 0; width: 52px; flex: none; white-space: nowrap; }
   body.tl-a .set-row .set-input { width: 66px; flex: none; }
+  body.tl-a .set-row .set-input { pointer-events: none; border-color: transparent; background: transparent; color: var(--text); user-select: none; -webkit-user-select: none; caret-color: transparent; }
+  body.tl-a .set-row .set-input::placeholder { color: var(--faint); }
   body.tl-a .set-v { display: none; }
   body.tl-a .set-load { margin-left: auto; font-size: 13px; }
   body.tl-a .set-n::before { content: 'Série ' counter(sn); font-size: 13px; font-weight: 700; color: var(--muted); }
@@ -3974,12 +3976,21 @@
     if (head.dataset.h !== h) { head.dataset.h = h; head.innerHTML = h; }
   }
 
+  // Layout A: kg/reps só editáveis pelos botões −/+ (readonly; value/input programáticos seguem funcionando)
+  function syncRO() {
+    var a = isA();
+    tr.querySelectorAll('.set-row .set-input').forEach(function(i) {
+      if (a) { i.readOnly = true; i.setAttribute('inputmode', 'none'); i.tabIndex = -1; }
+      else { i.readOnly = false; i.tabIndex = 0; i.setAttribute('inputmode', i.classList.contains('set-w') ? 'decimal' : 'numeric'); }
+    });
+  }
   var busy = false;
   function refreshAll() {
     if (busy) return; busy = true;
     try {
       tr.querySelectorAll('.ex').forEach(function(row) { buildEx(row); refreshEx(row); });
       renderFx(); renderA();
+      syncRO();
     } finally { busy = false; }
   }
   var pend = null;
