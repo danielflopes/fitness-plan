@@ -416,8 +416,7 @@
   body.tl-a .ex { opacity: 1; }
   body.tl-a .ex > .lx { grid-column: 1 / -1; grid-row: 3; display: block; padding: 10px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 16px; margin-top: 4px; }
   body.tl-a .ex > .weight-wrap { grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; gap: 8px 16px; padding: 4px 2px; }
-  body.tl-a .ex { scroll-margin-top: 110px; }
-  body.tl-a .ex .ex-n { font-size: 20px; }
+    body.tl-a .ex .ex-n { font-size: 20px; }
   body.tl-a .ex .ex-caret { display: none; }
   body.tl-a .ex > .ex-main { grid-column: 1 / 3; grid-row: 1; }
   body.tl-a .ex > .ex-thumb { grid-column: 3; grid-row: 1 / span 2; width: 88px; height: 88px; }
@@ -3904,7 +3903,11 @@
     for (var j = 0; j < trs.length; j++) if (!isTouched(trs[j])) { idx = j; break; }
     aSel[tk] = idx >= 0 ? idx : trs.length - 1;
     refreshAll();
-    setTimeout(function() { target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150);
+    setTimeout(function() {
+      var hd = document.querySelector('.header');
+      var hb = hd ? hd.getBoundingClientRect().bottom : 0;
+      window.scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + window.pageYOffset - hb), behavior: 'smooth' });
+    }, 150);
   }
   function fillRowFromShown(key, row) {
     var w = row.querySelector('.set-w'), r = row.querySelector('.set-r'), mode = inputMode(key);
