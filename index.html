@@ -18,6 +18,23 @@
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js" integrity="sha384-BSxuMLxX+FCbTdYec3TbXlnMGEEM2QXTFdtDaveen71o+jswm2J36+xFqp8k4VHM" crossorigin="anonymous"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  #sm-overlay { position: fixed; inset: 0; background: var(--scrim); z-index: 9999; display: flex; align-items: flex-end; justify-content: center; }
+  .sm-card { background: var(--surface); width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto; border-radius: 20px 20px 0 0; padding: 20px 16px 24px; }
+  .sm-title { font-size: 20px; font-weight: 700; margin-bottom: 14px; color: var(--text); }
+  .sm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .sm-stats div { background: var(--bg); border-radius: 12px; padding: 8px 4px; text-align: center; }
+  .sm-stats b { display: block; font-size: 17px; color: var(--text); }
+  .sm-stats span { font-size: 10px; color: var(--faint); }
+  .sm-row { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; }
+  .sm-row.rec { background: var(--amber-bg); border-color: var(--amber-bd); }
+  .sm-n { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: var(--text); }
+  .sm-l { font-size: 13px; color: var(--muted); }
+  .sm-l em { font-style: normal; font-weight: 700; color: var(--amber); }
+  .sm-d { font-weight: 600; }
+  .sm-d.up { color: var(--green); }
+  .sm-d.down { color: var(--red); }
+  .sm-ok { width: 100%; margin-top: 8px; padding: 12px; border: 0; border-radius: 14px; background: var(--green); color: var(--on-accent); font-size: 15px; font-weight: 600; }
   :root {
     --bg: #f4f6f9; --surface: #ffffff; --border: #dde2ec;
     --text: #1a1e2e; --muted: #4a5270; --faint: #8a91aa;
@@ -3781,6 +3798,7 @@
     };
     if (auto) session.auto = true;
     if (!gistData.sessions) gistData.sessions = [];
+    var summary = buildSummary(session);
     gistData.sessions.push(session);
     applySessionToHistory(session);
     try {
@@ -3801,6 +3819,80 @@
     renderWorkoutBars();
     clearTimeout(saveTimer);
     pushToGist();
+    if (!auto) showSummary(summary);
+  }
+
+  // Carga máxima de uma série (peso × lados + barra) de um exercício gravado
+  function exMaxLoad(key, e) {
+    var bar = sessBarKg(key, e), best = 0;
+    e.sets.forEach(function(st) {
+      var l = parseNum(st.w) * (e.mult || 1) + bar;
+      if (l > best) best = l;
+    });
+    return Math.round(best * 10) / 10;
+  }
+
+  // Compara cada exercício com a última vez e com os recordes anteriores
+  function buildSummary(session) {
+    var rows = [], records = 0;
+    Object.keys(session.exercises).forEach(function(key) {
+      var e = session.exercises[key];
+      var load = exMaxLoad(key, e), vol = e.vol || 0;
+      var bestLoad = 0, bestVol = 0, last = null;
+      (gistData.sessions || []).forEach(function(o) {
+        var x = o.exercises && o.exercises[key];
+        if (!x) return;
+        bestLoad = Math.max(bestLoad, exMaxLoad(key, x));
+        bestVol = Math.max(bestVol, x.vol || 0);
+        if (!last || o.end > last.end) last = { end: o.end, load: exMaxLoad(key, x), vol: x.vol || 0 };
+      });
+      var first = !last;
+      var recLoad = !first && load > bestLoad;
+      var recVol = !first && vol > bestVol;
+      if (recLoad || recVol) records++;
+      var nameEl = document.getElementById('w-' + key);
+      var row = nameEl && nameEl.closest('.ex');
+      var n = row && row.querySelector('.ex-n');
+      rows.push({ name: n ? n.textContent.replace(/^[^A-Za-zÀ-ú0-9]+/, '').trim() : key, load: load, vol: vol, first: first,
+        recLoad: recLoad, recVol: recVol,
+        dLoad: last ? Math.round((load - last.load) * 10) / 10 : 0,
+        dVol: last ? Math.round((vol - last.vol) * 10) / 10 : 0 });
+    });
+    var sets = 0;
+    Object.keys(session.exercises).forEach(function(k) { sets += session.exercises[k].sets.length; });
+    var mins = Math.max(1, Math.round((new Date(session.end) - new Date(session.start)) / 60000));
+    return { day: session.day, rows: rows, records: records, sets: sets, vol: session.vol, mins: mins };
+  }
+
+  function deltaHtml(d, unit) {
+    if (!d) return '<span class="sm-d">= igual</span>';
+    return '<span class="sm-d ' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '▲ +' : '▼ ') + fmtVol(d) + ' ' + unit + '</span>';
+  }
+
+  function showSummary(sm) {
+    var old = document.getElementById('sm-overlay');
+    if (old) old.remove();
+    var h = '<div class="sm-card"><div class="sm-title">' +
+      (sm.records ? '🏆 ' + sm.records + (sm.records > 1 ? ' exercícios com recorde!' : ' exercício com recorde!') : 'Treino gravado ✓') + '</div>' +
+      '<div class="sm-stats"><div><b>' + sm.rows.length + '</b><span>exercícios</span></div><div><b>' + sm.sets +
+      '</b><span>séries</span></div><div><b>' + fmtVol(sm.vol) + '</b><span>kg volume</span></div><div><b>' + sm.mins + '</b><span>min</span></div></div>';
+    sm.rows.forEach(function(r) {
+      h += '<div class="sm-row' + ((r.recLoad || r.recVol) ? ' rec' : '') + '"><div class="sm-n">' +
+        ((r.recLoad || r.recVol) ? '🏆 ' : '') + r.name + '</div>';
+      if (r.first) {
+        h += '<div class="sm-l">1.ª vez: ' + fmtVol(r.load) + ' kg · volume ' + fmtVol(r.vol) + ' kg</div>';
+      } else {
+        h += '<div class="sm-l">Carga ' + fmtVol(r.load) + ' kg ' + deltaHtml(r.dLoad, 'kg') + (r.recLoad ? ' <em>recorde</em>' : '') + '</div>' +
+          '<div class="sm-l">Volume ' + fmtVol(r.vol) + ' kg ' + deltaHtml(r.dVol, 'kg') + (r.recVol ? ' <em>recorde</em>' : '') + '</div>';
+      }
+      h += '</div>';
+    });
+    h += '<button class="sm-ok" onclick="document.getElementById(\'sm-overlay\').remove()">Fechar</button></div>';
+    var o = document.createElement('div');
+    o.id = 'sm-overlay';
+    o.innerHTML = h;
+    o.addEventListener('click', function(ev) { if (ev.target === o) o.remove(); });
+    document.body.appendChild(o);
   }
 
   // Sessões gravadas neste dispositivo que ainda não estão no gist
