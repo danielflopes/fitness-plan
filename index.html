@@ -405,11 +405,8 @@
   #pr-modal, #ex-modal { -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); background: var(--scrim) !important; }
   #toast { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 16px; border-radius: 14px; font-size: 14px; box-shadow: 0 10px 30px rgba(var(--shadow-c),.25); opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 1000; max-width: 90%; }
   #toast.show { opacity: 1; }
-  /* ── Treino: seletor de layout (Atual / A / B) ── */
-  .tl-switch { display: flex; gap: 6px; padding: 4px; margin-bottom: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 99px; }
-  .tl-switch button { flex: 1; height: 40px; border: 0; border-radius: 99px; background: transparent; color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-  .tl-switch button[aria-pressed="true"] { background: var(--green); color: var(--on-accent); }
-  .lx, #fx-head, #fx-foot { display: none; }
+  /* ── Treino: layout A ── */
+  .lx { display: none; }
   .lx-b { flex: 0 0 auto; min-width: 48px; height: 48px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 22px; font-weight: 700; cursor: pointer; line-height: 1; }
   .lx-b:active { background: var(--green-bg); border-color: var(--green); }
   .lx-b small { display: none; font-size: 15px; }
@@ -447,6 +444,9 @@
   body.tl-a .ex:not(:has(> .sets-panel.open)) > .lx,
   body.tl-a .ex:not(:has(> .sets-panel.open)) > .weight-wrap { display: none; }
   /* Layout A (misto): dias no topo, controlos grandes, registo por série */
+  .fx-days { display: flex; gap: 6px; margin-bottom: 10px; }
+  .fx-days button { flex: 1; height: 40px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface); color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .fx-days button.on { background: var(--green); border-color: var(--green); color: var(--on-accent); }
   #ta-head { display: none; }
   body.tl-a #ta-head { display: block; }
   body.tl-a #training > .card.fx-hide { display: none; }
@@ -463,13 +463,13 @@
   .lx-tot { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.2; min-height: 16px; }
   body.tl-a .lx-wrow .lx-b { min-width: 76px; height: 52px; font-size: 18px; }
   body.tl-a .lx-wrow .lx-b small { display: inline; }
-  body.tl-a .lx-rrow, body.tl-b .ex.fx-cur .lx-rrow { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; gap: 10px 14px; }
-  body.tl-a .lx-rrow .lx-rl, body.tl-b .ex.fx-cur .lx-rrow .lx-rl, body.tl-a .lx-br { display: none; }
-  body.tl-a .lx-rrow .lx-r, body.tl-b .ex.fx-cur .lx-rrow .lx-r { grid-column: 1 / -1; grid-row: 1; font-size: 40px; }
-  body.tl-a .lx-rrow .lx-r::after, body.tl-b .ex.fx-cur .lx-rrow .lx-r::after { content: ' reps'; font-size: 16px; font-weight: 500; color: var(--faint); }
-  body.tl-a .lx-rrow .lx-b, body.tl-b .ex.fx-cur .lx-rrow .lx-b { min-width: 76px; height: 52px; font-size: 18px; grid-row: 2; }
-  body.tl-a .lx-rrow .lx-b[data-a="r-"], body.tl-b .ex.fx-cur .lx-rrow .lx-b[data-a="r-"] { justify-self: end; }
-  body.tl-a .lx-rrow .lx-b[data-a="r+"], body.tl-b .ex.fx-cur .lx-rrow .lx-b[data-a="r+"] { justify-self: start; }
+  body.tl-a .lx-rrow{ display: grid; grid-template-columns: 1fr 1fr; justify-items: center; gap: 10px 14px; }
+  body.tl-a .lx-rrow .lx-rl, body.tl-a .lx-br { display: none; }
+  body.tl-a .lx-rrow .lx-r{ grid-column: 1 / -1; grid-row: 1; font-size: 40px; }
+  body.tl-a .lx-rrow .lx-r::after{ content: ' reps'; font-size: 16px; font-weight: 500; color: var(--faint); }
+  body.tl-a .lx-rrow .lx-b{ min-width: 76px; height: 52px; font-size: 18px; grid-row: 2; }
+  body.tl-a .lx-rrow .lx-b[data-a="r-"]{ justify-self: end; }
+  body.tl-a .lx-rrow .lx-b[data-a="r+"]{ justify-self: start; }
   body.tl-a .lx-rrow .lx-go, body.tl-a .lx-rrow .lx-next { grid-row: 3; width: 100%; margin: 0; }
   body.tl-a .lx-rrow .lx-go { grid-column: 1; justify-self: stretch; }
   body.tl-a .lx-rrow .lx-next { grid-column: 2; }
@@ -494,45 +494,6 @@
   body.tl-a .ex > .sets-panel .set-row { position: relative; }
   body.tl-a .set-row .set-rm { position: absolute; right: -50px; top: 50%; transform: translateY(-50%); }
 
-  /* Layout B: modo foco */
-  body.tl-b #training > .card { padding: 14px; }
-  body.tl-b #training > .card.fx-hide { display: none; }
-  body.tl-b #training > .card.fx-day > .w-hdr { display: none; }
-  body.tl-b #training > .card.fx-day > .w-body { display: block; margin: 0; padding: 0; border: 0; }
-  body.tl-b .fx-day .w-body > *:not(.wk-bar):not(.ex.fx-cur) { display: none; }
-  body.tl-b #fx-head { display: block; margin-bottom: 10px; }
-  .fx-days { display: flex; gap: 6px; margin-bottom: 10px; }
-  .fx-days button { flex: 1; height: 40px; border-radius: 99px; border: 1.5px solid var(--border); background: var(--surface); color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-  .fx-days button.on { background: var(--green); border-color: var(--green); color: var(--on-accent); }
-  .fx-prog { display: flex; gap: 4px; margin-bottom: 10px; }
-  .fx-prog i { flex: 1; height: 8px; border-radius: 9px; background: var(--border); cursor: pointer; position: relative; }
-  .fx-prog i::after { content: ''; position: absolute; inset: -10px 0; }
-  .fx-prog i.d { background: var(--green); }
-  .fx-prog i.c { background: var(--amber); }
-  .fx-t span { font-size: 12px; color: var(--faint); }
-  body.tl-b .ex.fx-cur { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 6px 0 0; border: 0; }
-  body.tl-b .ex.fx-cur > .row-handle-col, body.tl-b .ex.fx-cur > .del-btn, body.tl-b .ex.fx-cur > .sets-panel, body.tl-b .ex.fx-cur .ex-caret { display: none; }
-  body.tl-b .ex.fx-cur > .ex-main { flex: 1 1 0; }
-  body.tl-b .ex.fx-cur .ex-n { font-size: 20px; }
-  body.tl-b .ex.fx-cur > .lx { display: block; order: 3; flex: 0 0 100%; }
-  body.tl-b .ex.fx-cur > .weight-wrap { order: 4; flex: 0 0 100%; justify-content: center; }
-  body.tl-b .ex.fx-cur .lx-wrow { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; gap: 10px 14px; margin: 6px 0; }
-  body.tl-b .ex.fx-cur .lx-wrow .lx-v { grid-column: 1 / -1; grid-row: 1; }
-  body.tl-b .ex.fx-cur .lx-wrow .lx-b:first-child { justify-self: end; grid-row: 2; }
-  body.tl-b .ex.fx-cur .lx-wrow .lx-b:last-child { justify-self: start; grid-row: 2; }
-  body.tl-b .ex.fx-cur .lx-v { font-size: 64px; font-weight: 800; }
-  body.tl-b .ex.fx-cur .lx-v small { font-size: 20px; }
-  body.tl-b .ex.fx-cur .lx-wrow .lx-b { min-width: 76px; height: 52px; font-size: 18px; }
-  body.tl-b .ex.fx-cur .lx-wrow .lx-b small { display: inline; }
-  body.tl-b .ex.fx-cur .lx-go, body.tl-b .ex.fx-cur .lx-sum { display: none; }
-  body.tl-b .ex.fx-cur .lx-bubbles { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin: 14px 0 4px; }
-  .lx-bub { width: 54px; height: 54px; border-radius: 50%; border: 2px solid var(--border); background: var(--surface); color: var(--muted); font-family: inherit; font-weight: 700; font-size: 15px; cursor: pointer; padding: 0; }
-  .lx-bub.d { background: var(--green); border-color: var(--green); color: var(--on-accent); }
-  .lx-bub.c { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
-  body.tl-b #fx-foot { display: block; margin-top: 4px; padding-bottom: 84px; }
-  .fx-up { display: flex; justify-content: space-between; width: 100%; padding: 12px 4px; border: 0; border-top: 1px solid var(--border); background: none; color: var(--muted); font-family: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-  .fx-cta { display: block; width: 100%; height: 56px; margin-top: 10px; border: 0; border-radius: 99px; background: var(--green); color: var(--on-accent); font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
-  .fx-prev { display: block; width: 100%; height: 44px; margin-top: 8px; border: 1.5px solid var(--border); border-radius: 99px; background: var(--surface); color: var(--muted); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -3939,13 +3900,10 @@
 <script>
 // ── Treino: layouts Atual / A / B (só CSS + helpers; reutiliza saveW, setMult, barra, sets) ──
 (function() {
-  var KEY = 'trainLayout', DKEY = 'trainLayoutDay';
   var st = {};            // peso/reps de trabalho por exercício
-  var fxDay = 'A', fxIdx = 0, fxInit = false;
   var tr = document.getElementById('training');
   if (!tr) return;
 
-  function getL() { try { var v = localStorage.getItem(KEY); return v === 'A' || v === 'B' ? v : ''; } catch(e) { return ''; } }
   function keyOf(row) { var i = row.querySelector('.weight-input'); return i ? i.id.replace('w-', '') : null; }
   function panelOf(key) { return document.getElementById('sp-' + key); }
   function isA() { return document.body.classList.contains('tl-a'); }
@@ -4134,69 +4092,12 @@
   function dayCard(day) { var c = document.getElementById('w' + day); return c && c.parentElement; }
   function exIsDone(row) { return row.classList.contains('lx-done'); }
   function tagOf(row) { var t = row.querySelector('.tag'); return t ? t.textContent : ''; }
-  function buildFx() {
-    var head = document.getElementById('fx-head'), foot = document.getElementById('fx-foot');
-    if (!head) {
-      head = document.createElement('div'); head.id = 'fx-head';
-      foot = document.createElement('div'); foot.id = 'fx-foot';
-      var sw = document.getElementById('tl-switch');
-      sw.parentNode.insertBefore(head, sw.nextSibling);
-      tr.appendChild(foot);
-      head.addEventListener('click', function(e) {
-        var b = e.target.closest('[data-day]'); if (b) { fxDay = b.dataset.day; fxIdx = 0; try { localStorage.setItem(DKEY, fxDay); } catch(x) {} fxGoFirstOpen(); renderFx(); }
-        var p = e.target.closest('[data-seg]'); if (p) { fxIdx = +p.dataset.seg; renderFx(); }
-      });
-      foot.addEventListener('click', function(e) {
-        var b = e.target.closest('[data-f]'); if (!b) return;
-        var n = dayEx(fxDay).length;
-        if (b.dataset.f === 'next') fxIdx = fxIdx + 1 < n ? fxIdx + 1 : 0;
-        else if (b.dataset.f === 'prev') fxIdx = Math.max(0, fxIdx - 1);
-        else fxIdx = +b.dataset.f;
-        renderFx(); window.scrollTo({ top: 0, behavior: 'smooth' });
-      });
-    }
-    return { head: head, foot: foot };
-  }
-  function fxGoFirstOpen() {
-    var list = dayEx(fxDay);
-    for (var i = 0; i < list.length; i++) if (!exIsDone(list[i])) { fxIdx = i; return; }
-    fxIdx = 0;
-  }
-  function renderFx() {
-    if (!document.body.classList.contains('tl-b')) return;
-    var f = buildFx(), days = ['A', 'B', 'C', 'D'].filter(function(d) { return document.getElementById('w' + d); });
-    if (days.indexOf(fxDay) < 0) fxDay = days[0];
-    var list = dayEx(fxDay);
-    if (!fxInit && list.length) { fxInit = true; fxGoFirstOpen(); }
-    if (fxIdx >= list.length) fxIdx = Math.max(0, list.length - 1);
-    days.forEach(function(d) {
-      var c = dayCard(d); if (!c) return;
-      c.classList.toggle('fx-day', d === fxDay);
-      c.classList.toggle('fx-hide', d !== fxDay);
-    });
-    list.forEach(function(r, i) { r.classList.toggle('fx-cur', i === fxIdx); });
-    var cur = list[fxIdx];
-    var h = '<div class="fx-days">' + days.map(function(d) { return '<button type="button" data-day="' + d + '" class="' + (d === fxDay ? 'on' : '') + '">Dia ' + d + '</button>'; }).join('') + '</div>';
-    h += '<div class="fx-prog">' + list.map(function(r, i) { return '<i data-seg="' + i + '" class="' + (i === fxIdx ? 'c' : (exIsDone(r) ? 'd' : '')) + '"></i>'; }).join('') + '</div>';
-    h += '<div class="fx-t"><span>' + (list.length ? 'Exercício ' + (fxIdx + 1) + ' de ' + list.length + (cur && tagOf(cur) ? ' · ' + esc(tagOf(cur)) : '') : 'Sem exercícios neste dia') + '</span></div>';
-    if (f.head.dataset.h !== h) { f.head.dataset.h = h; f.head.innerHTML = h; }
-    var nxt = list.slice(fxIdx + 1, fxIdx + 3);
-    var ft = '';
-    nxt.forEach(function(r, i) { ft += '<button type="button" class="fx-up" data-f="' + (fxIdx + 1 + i) + '"><span>' + (i ? 'Depois' : 'Seguinte') + ': ' + esc(exName(keyOf(r))) + '</span><span>›</span></button>'; });
-    var last = fxIdx + 1 >= list.length;
-    ft += '<button type="button" class="fx-cta" data-f="next">' + (last ? 'Voltar ao primeiro ↺' : 'Próximo exercício →') + '</button>';
-    if (fxIdx > 0) ft += '<button type="button" class="fx-prev" data-f="prev">← Anterior</button>';
-    if (f.foot.dataset.h !== ft) { f.foot.dataset.h = ft; f.foot.innerHTML = ft; }
-    if (cur) { var k = keyOf(cur); if (k) ensurePanel(k); }
-  }
-
   function renderA() {
     if (!isA()) return;
     var head = document.getElementById('ta-head');
     if (!head) {
       head = document.createElement('div'); head.id = 'ta-head';
-      var sw0 = document.getElementById('tl-switch');
-      sw0.parentNode.insertBefore(head, sw0.nextSibling);
+      tr.insertBefore(head, tr.firstChild);
       head.addEventListener('click', function(e) {
         var b = e.target.closest('[data-day]'); if (!b) return;
         aDay = b.dataset.day; try { localStorage.setItem(ADKEY, aDay); } catch(x) {}
@@ -4227,39 +4128,18 @@
     if (busy) return; busy = true;
     try {
       tr.querySelectorAll('.ex').forEach(function(row) { buildEx(row); refreshEx(row); });
-      renderFx(); renderA();
+      renderA();
       syncRO();
     } finally { busy = false; }
   }
   var pend = null;
   function later() { if (pend) return; pend = setTimeout(function() { pend = null; refreshAll(); }, 0); }
 
-  function apply(v) {
-    document.body.classList.toggle('tl-a', v === 'A');
-    document.body.classList.toggle('tl-b', v === 'B');
-    document.querySelectorAll('#tl-switch button').forEach(function(b) { b.setAttribute('aria-pressed', b.dataset.l === v ? 'true' : 'false'); });
-    if (!v) {
-      tr.querySelectorAll('.fx-day, .fx-hide').forEach(function(c) { c.classList.remove('fx-day', 'fx-hide'); });
-      tr.querySelectorAll('.fx-cur').forEach(function(c) { c.classList.remove('fx-cur'); });
-    }
-    if (v === 'A') {
-      try { aDay = localStorage.getItem(ADKEY) || aDay; } catch(e) {}
-      tr.querySelectorAll('.fx-cur').forEach(function(c) { c.classList.remove('fx-cur'); });
-    }
-    if (v === 'B') { fxInit = false; try { fxDay = localStorage.getItem(DKEY) || fxDay; } catch(e) {} }
+  function apply() {
+    document.body.classList.add('tl-a');
+    try { aDay = localStorage.getItem(ADKEY) || aDay; } catch(e) {}
     refreshAll();
   }
-  window.setTrainLayout = function(v) {
-    v = v === 'A' || v === 'B' ? v : '';
-    try { localStorage.setItem(KEY, v); } catch(e) {}
-    apply(v);
-  };
-
-  var sw = document.createElement('div');
-  sw.id = 'tl-switch'; sw.className = 'tl-switch'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Layout do treino');
-  sw.innerHTML = '<button type="button" data-l="">Atual</button><button type="button" data-l="A">A</button><button type="button" data-l="B">B</button>';
-  sw.addEventListener('click', function(e) { var b = e.target.closest('button'); if (b) setTrainLayout(b.dataset.l); });
-  tr.insertBefore(sw, tr.firstChild);
 
   tr.addEventListener('click', function(e) {
     var b = e.target.closest('[data-a]');
@@ -4300,7 +4180,7 @@
   tr.addEventListener('input', later);
   new MutationObserver(later).observe(tr, { childList: true, subtree: true });
 
-  apply(getL());
+  apply();
 })();
 </script>
 
