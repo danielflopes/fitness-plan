@@ -3882,12 +3882,16 @@
     var rows = rowsOf(key), i = selIdx(key), row = rows[i];
     if (!row) { addSetRow(key); rows = rowsOf(key); aSel[key] = rows.length - 1; return; }
     fillRowFromShown(key, row);
-    if (i + 1 < rows.length) { aSel[key] = i + 1; return; }
-    addSetRow(key);
-    rows = rowsOf(key);
-    var nr = rows[rows.length - 1];
-    copyRow(row, nr);
-    aSel[key] = rows.length - 1;
+    // O próximo set assume os valores do set que acabou de registar
+    if (i + 1 >= rows.length) { addSetRow(key); rows = rowsOf(key); }
+    hintFrom(row, rows[i + 1]);
+    aSel[key] = i + 1;
+  }
+  function hintFrom(from, to) {
+    if (!to || isTouched(to)) return;
+    var a = effVal(from.querySelector('.set-w')), c = effVal(from.querySelector('.set-r'));
+    if (a) to.querySelector('.set-w').placeholder = a;
+    if (c && to.dataset.mode !== 'tempo') to.querySelector('.set-r').placeholder = c;
   }
   function nextA(key) {
     var list = dayEx(aDay), cur = -1;
