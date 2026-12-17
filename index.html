@@ -443,6 +443,7 @@
   body.tl-a .lx-wrow .lx-b:last-child { justify-self: start; grid-row: 2; }
   body.tl-a .lx-v { font-size: 64px; font-weight: 800; }
   body.tl-a .lx-v small { font-size: 20px; }
+  .lx-tot { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.2; min-height: 16px; }
   body.tl-a .lx-wrow .lx-b { min-width: 76px; height: 52px; font-size: 18px; }
   body.tl-a .lx-wrow .lx-b small { display: inline; }
   body.tl-a .lx-rrow { justify-content: center; }
@@ -3963,7 +3964,7 @@
     lx.innerHTML =
       '<div class="lx-sum"></div>' +
       '<div class="lx-row lx-wrow"><button type="button" class="lx-b" data-a="w-" aria-label="Menos peso">−<small></small></button>' +
-      '<div class="lx-v"><span class="lx-w">0</span><small> kg</small></div>' +
+      '<div class="lx-v"><span class="lx-w">0</span><small> kg</small><div class="lx-tot"></div></div>' +
       '<button type="button" class="lx-b" data-a="w+" aria-label="Mais peso">+<small></small></button></div>' +
       '<div class="lx-row lx-rrow"><span class="lx-rl">Reps</span><button type="button" class="lx-b" data-a="r-" aria-label="Menos reps">−</button>' +
       '<b class="lx-r">10</b><button type="button" class="lx-b" data-a="r+" aria-label="Mais reps">+</button>' +
@@ -3994,6 +3995,13 @@
     setText(lx.querySelector('.lx-sum'), isA() ? (n ? 'Série ' + (selIdx(key) + 1) + ' · ' + done + '/' + n + ' feitas' : '') : (n ? done + '/' + n + ' séries' : ''));
     setText(lx.querySelector('.lx-w'), fmt(shownW));
     setText(lx.querySelector('.lx-v small'), mode === 'tempo' ? ' s' : ' kg');
+    // Peso total = peso × (1 ou 2 lados) + barra
+    var tot = '';
+    if (mode === 'kg' && parseNum(shownW) > 0) {
+      var tm = getMult(key), tb = getBarKg(key, tm);
+      tot = '= ' + fmtVol(Math.round((parseNum(shownW) * tm + tb) * 10) / 10) + ' kg no total';
+    }
+    setText(lx.querySelector('.lx-tot'), tot);
     setText(lx.querySelector('.lx-r'), String(shownR));
     var wr = lx.querySelector('.lx-wrow');
     if (wr) wr.style.display = mode === 'bw' ? 'none' : '';
