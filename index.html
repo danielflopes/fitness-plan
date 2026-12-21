@@ -4255,6 +4255,7 @@ function toggleWk(open){
   try{localStorage.setItem('wk-open',show?'1':'0');}catch(e){}
   if(show&&typeof charts!=='undefined'&&charts.wk)setTimeout(function(){charts.wk.resize();},0);
 }
-try{if(localStorage.getItem('wk-open')==='0')toggleWk(false);}catch(e){}
+var _wo=false;try{_wo=localStorage.getItem('wk-open')==='1';}catch(e){}
+toggleWk(_wo);
 </script>
 </body></html>
