@@ -1,0 +1,247 @@
+{
+ "version": 1,
+ "weeks": [
+  {
+   "week": "2026-12-14/2026-12-20",
+   "complete_days": [
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-18"
+   ],
+   "targets": {
+    "kcal": [
+     1900,
+     2000
+    ],
+    "protein_g": [
+     140,
+     150
+    ],
+    "carbs_g": [
+     180,
+     200
+    ],
+    "fat_g": [
+     60,
+     70
+    ]
+   },
+   "analysis": "Só 14, 15 e 18/12 estão completos. Nesses dias a ingestão ficou 200–300 kcal abaixo da meta e a gordura em 42–46 g (meta 60–70 g), exceto 18/12 (75 g). 19/12 teve só 66 g de proteína. 16 e 17/12 sem registo; 20/12 parcial (só o batido).",
+   "days": [
+    {
+     "date": "2026-12-14",
+     "meals": [],
+     "total": {
+      "kcal": 1667.0,
+      "protein_g": 153.0,
+      "carbs_g": 154.0,
+      "fat_g": 46.0
+     },
+     "note": "Detalhe das refeições incompleto nas fontes"
+    },
+    {
+     "date": "2026-12-15",
+     "meals": [
+      {
+       "desc": "Batido matinal (2x whey 60 g, proteína de semente de abóbora 30 g, leite meio-gordo 150 ml, meia banana ~55 g, creatina 5 g, colagénio 10 g, aveia 30 g)",
+       "kcal": 582.0,
+       "protein_g": 85.0,
+       "carbs_g": 42.0,
+       "fat_g": 8.0,
+       "note": "Receita base"
+      },
+      {
+       "desc": "Café com leite (1 expresso ~30 ml + ~150 ml leite meio-gordo)",
+       "kcal": 77.0,
+       "protein_g": 5.0,
+       "carbs_g": 8.0,
+       "fat_g": 3.0,
+       "note": "Estimativa"
+      },
+      {
+       "desc": "Massa com pouco atum, tomate e beringela (total 351 g: 221 g massa/atum/tomate + ~130 g beringela, ~1 c. chá azeite)",
+       "kcal": 378.0,
+       "protein_g": 18.0,
+       "carbs_g": 52.0,
+       "fat_g": 10.0,
+       "note": "Peso na balança, divisão estimada"
+      },
+      {
+       "desc": "Laranja (197 g)",
+       "kcal": 93.0,
+       "protein_g": 1.8,
+       "carbs_g": 22.0,
+       "fat_g": 0.2,
+       "note": ""
+      },
+      {
+       "desc": "Iogurte grego natural (125 g) + doce extra de manga (~20 g)",
+       "kcal": 118.0,
+       "protein_g": 5.0,
+       "carbs_g": 15.0,
+       "fat_g": 4.0,
+       "note": "Estimativa"
+      },
+      {
+       "desc": "Sopa de batata e legumes (297 g, ~1 c. chá azeite)",
+       "kcal": 165.0,
+       "protein_g": 3.0,
+       "carbs_g": 21.0,
+       "fat_g": 7.0,
+       "note": "Peso na balança, azeite estimado"
+      },
+      {
+       "desc": "Bagel com salmão fumado e queijo cottage (190 g total: 100 g cottage, ~55 g bagel, ~35 g salmão fumado)",
+       "kcal": 306.0,
+       "protein_g": 22.0,
+       "carbs_g": 31.0,
+       "fat_g": 10.0,
+       "note": "Peso na balança, divisão estimada"
+      }
+     ],
+     "total": {
+      "kcal": 1719.0,
+      "protein_g": 139.8,
+      "carbs_g": 201.0,
+      "fat_g": 42.2
+     },
+     "note": "Histórico parcial da conversa soma até 1413 kcal"
+    },
+    {
+     "date": "2026-12-16",
+     "meals": [],
+     "total": {
+      "kcal": 0.0,
+      "protein_g": 0.0,
+      "carbs_g": 0.0,
+      "fat_g": 0.0
+     },
+     "note": "Sem registo"
+    },
+    {
+     "date": "2026-12-17",
+     "meals": [
+      {
+       "desc": "Sem registos nas fontes disponíveis",
+       "kcal": 0,
+       "protein_g": 0,
+       "carbs_g": 0,
+       "fat_g": 0,
+       "note": ""
+      }
+     ],
+     "total": null,
+     "note": "Sem registo"
+    },
+    {
+     "date": "2026-12-18",
+     "meals": [
+      {
+       "desc": "Granola de chocolate (71 g) + iogurte grego natural sem açúcar (125 g)",
+       "kcal": 421.0,
+       "protein_g": 12.0,
+       "carbs_g": 50.0,
+       "fat_g": 18.0,
+       "note": "Granola na balança"
+      },
+      {
+       "desc": "Hambúrguer/bife grelhado (~110–120 g), legumes assados/salteados (~180–200 g, ~1 c. chá azeite), ~1/2 pão (~35–40 g)",
+       "kcal": 470.0,
+       "protein_g": 33.0,
+       "carbs_g": 36.0,
+       "fat_g": 21.0,
+       "note": "Estimativa"
+      },
+      {
+       "desc": "Parmigiana de frango (~180–200 g), batatas fritas (~120–140 g), ketchup (~30–40 g)",
+       "kcal": 745.0,
+       "protein_g": 44.0,
+       "carbs_g": 72.0,
+       "fat_g": 30.0,
+       "note": "Estimativa"
+      },
+      {
+       "desc": "Pastel de nata (~60 g)",
+       "kcal": 240.0,
+       "protein_g": 4.0,
+       "carbs_g": 24.0,
+       "fat_g": 14.0,
+       "note": "Estimativa"
+      },
+      {
+       "desc": "Leite meio-gordo (200 ml) + 2x whey (~60 g) + creatina (~5 g)",
+       "kcal": 346.0,
+       "protein_g": 59.0,
+       "carbs_g": 14.0,
+       "fat_g": 6.0,
+       "note": ""
+      }
+     ],
+     "total": {
+      "kcal": 2070.0,
+      "protein_g": 147.0,
+      "carbs_g": 194.0,
+      "fat_g": 75.0
+     },
+     "note": ""
+    },
+    {
+     "date": "2026-12-19",
+     "meals": [
+      {
+       "desc": "Pastel de nata (50 g) + iogurte grego natural sem açúcar (125 g)",
+       "kcal": 295.0,
+       "protein_g": 10.0,
+       "carbs_g": 25.0,
+       "fat_g": 18.0,
+       "note": "Estimativa"
+      },
+      {
+       "desc": "Bolachas de chocolate (46 g) + leite magro (300 ml)",
+       "kcal": 320.0,
+       "protein_g": 14.0,
+       "carbs_g": 47.0,
+       "fat_g": 8.0,
+       "note": "Estimativa"
+      },
+      {
+       "desc": "Frango panado (~150–170 g), arroz basmati cozido (~90–110 g), batatas fritas (~120–140 g), ketchup (~20–30 g)",
+       "kcal": 755.0,
+       "protein_g": 42.0,
+       "carbs_g": 94.0,
+       "fat_g": 23.0,
+       "note": "Estimativa"
+      }
+     ],
+     "total": {
+      "kcal": 1370.0,
+      "protein_g": 66.0,
+      "carbs_g": 166.0,
+      "fat_g": 49.0
+     },
+     "note": ""
+    },
+    {
+     "date": "2026-12-20",
+     "meals": [
+      {
+       "desc": "Batido matinal normal (2x whey 60 g, proteína de semente de abóbora 30 g, leite meio-gordo 150 ml, meia banana ~55 g, creatina 5 g, colagénio 10 g, aveia 30 g)",
+       "kcal": 582.0,
+       "protein_g": 85.0,
+       "carbs_g": 42.0,
+       "fat_g": 8.0,
+       "note": "Receita base guardada"
+      }
+     ],
+     "total": {
+      "kcal": 582.0,
+      "protein_g": 85.0,
+      "carbs_g": 42.0,
+      "fat_g": 8.0
+     },
+     "note": ""
+    }
+   ]
+  }
+ ]
+}
