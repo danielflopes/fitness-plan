@@ -1870,6 +1870,33 @@
       d.fixLatMult = true;
       changed = true;
     }
+    // Face Pulls: elástico com força de 15 kg, desde o início do histórico.
+    // Todos os sets gravados passam a 15 kg (sem barra) e o volume é recalculado. Uma só vez.
+    if (!d.fixFacePull15) {
+      var fpDates = {};
+      (d.sessions || []).forEach(function(se) {
+        var e = se.exercises && se.exercises['wD-fp'];
+        if (!e) return;
+        var tot = 0;
+        (e.sets || []).forEach(function(st) {
+          st.w = '15';
+          st.vol = Math.round(15 * (parseFloat(String(st.r).replace(',', '.')) || 0) * 10) / 10;
+          tot += st.vol;
+        });
+        tot = Math.round(tot * 10) / 10;
+        if (typeof se.vol === 'number') se.vol = Math.round((se.vol - (e.vol || 0) + tot) * 10) / 10;
+        e.vol = tot; e.mult = 1; e.bar = ''; e.barKg = 0;
+        if (se.date) fpDates[se.date] = true;
+      });
+      d.history = d.history || {};
+      d.history['wD-fp'] = d.history['wD-fp'] || {};
+      Object.keys(d.history['wD-fp']).forEach(function(dt) { d.history['wD-fp'][dt] = '15'; });
+      Object.keys(fpDates).forEach(function(dt) { d.history['wD-fp'][dt] = '15'; });
+      d['w-wD-fp'] = '15';
+      d['b-wD-fp'] = 'none';
+      d.fixFacePull15 = true;
+      changed = true;
+    }
     // Bench Press é com dois halteres: o peso gravado (ex.: 26.5) é de UM lado.
     // Sessões gravadas com ×1 passam a ×2 (o peso guardado não muda, só a marca "por lado"),
     // e o botão fica em ×2 para os treinos futuros. Uma só vez.
@@ -2185,7 +2212,7 @@
     'wC-0':      { type: 'kg',    mg: 'Ombros' },
     'wC-1':      { type: 'kg',    mg: 'Ombros' },
     'wD-2':      { type: 'kg',    mg: 'Ombros' },
-    'wD-fp':     { type: 'reps',  mg: 'Ombros' }, // só repetições, sem peso (por agora)
+    'wD-fp':     { type: 'kg',    mg: 'Ombros' }, // elástico de 15 kg (sem barra)
     'wD-lat':    { type: 'kg',    mg: 'Ombros' },
     'wA-bench':  { type: 'kg',    mg: 'Peito' },
     'wA-pushup': { type: 'bw',    mg: 'Peito' },
@@ -3793,29 +3820,38 @@
     return Math.round(best * 10) / 10;
   }
 
+  function sumReps(e) {
+    var t = 0;
+    (e.sets || []).forEach(function(st) { t += parseNum(st.r); });
+    return t;
+  }
+
   // Compara cada exercício com a última vez e com os recordes anteriores
   function buildSummary(session) {
     var rows = [], records = 0;
     Object.keys(session.exercises).forEach(function(key) {
       var e = session.exercises[key];
       var load = exMaxLoad(key, e), vol = e.vol || 0;
-      var bestLoad = 0, bestVol = 0, last = null;
+      var repsOnly = load <= 0, reps = sumReps(e);
+      var bestLoad = 0, bestVol = 0, bestReps = 0, last = null;
       (gistData.sessions || []).forEach(function(o) {
         var x = o.exercises && o.exercises[key];
         if (!x) return;
         bestLoad = Math.max(bestLoad, exMaxLoad(key, x));
         bestVol = Math.max(bestVol, x.vol || 0);
-        if (!last || o.end > last.end) last = { end: o.end, load: exMaxLoad(key, x), vol: x.vol || 0 };
+        bestReps = Math.max(bestReps, sumReps(x));
+        if (!last || o.end > last.end) last = { end: o.end, load: exMaxLoad(key, x), vol: x.vol || 0, reps: sumReps(x) };
       });
       var first = !last;
-      var recLoad = !first && load > bestLoad;
-      var recVol = !first && vol > bestVol;
+      var recLoad = !first && !repsOnly && load > bestLoad;
+      var recVol = !first && (repsOnly ? reps > bestReps : vol > bestVol);
       if (recLoad || recVol) records++;
       var nameEl = document.getElementById('w-' + key);
       var row = nameEl && nameEl.closest('.ex');
       var n = row && row.querySelector('.ex-n');
       rows.push({ name: n ? n.textContent.replace(/^[^A-Za-zÀ-ú0-9]+/, '').trim() : key, load: load, vol: vol, first: first,
-        recLoad: recLoad, recVol: recVol,
+        recLoad: recLoad, recVol: recVol, repsOnly: repsOnly, reps: reps,
+        dReps: last ? reps - (last.reps || 0) : 0,
         dLoad: last ? Math.round((load - last.load) * 10) / 10 : 0,
         dVol: last ? Math.round((vol - last.vol) * 10) / 10 : 0 });
     });
@@ -3840,7 +3876,10 @@
     sm.rows.forEach(function(r) {
       h += '<div class="sm-row' + ((r.recLoad || r.recVol) ? ' rec' : '') + '"><div class="sm-n">' +
         ((r.recLoad || r.recVol) ? '🏆 ' : '') + r.name + '</div>';
-      if (r.first) {
+      if (r.repsOnly) {
+        h += r.first ? '<div class="sm-l">1.ª vez: ' + r.reps + ' reps</div>'
+          : '<div class="sm-l">' + r.reps + ' reps ' + deltaHtml(r.dReps, 'reps') + (r.recVol ? ' <em>recorde</em>' : '') + '</div>';
+      } else if (r.first) {
         h += '<div class="sm-l">1.ª vez: ' + fmtVol(r.load) + ' kg · volume ' + fmtVol(r.vol) + ' kg</div>';
       } else {
         h += '<div class="sm-l">Carga ' + fmtVol(r.load) + ' kg ' + deltaHtml(r.dLoad, 'kg') + (r.recLoad ? ' <em>recorde</em>' : '') + '</div>' +
