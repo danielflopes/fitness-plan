@@ -1263,7 +1263,7 @@
   }
 
   // Barra por exercício: injeta o .bar-toggle por baixo do ×1/×2 (idempotente)
-  var BAR_TITLES = { OL: 'Barra olímpica 15kg', NO: 'Barra normal 10kg', DB: 'Barra individual 2kg cada' };
+  var BAR_TITLES = { OL: 'Barra olímpica 15kg', NO: 'Barra normal 10kg', DB: 'Barra individual 2kg cada', BW: 'Peso do corpo: sem barra nem pesos, só repetições' };
   function addBarToggles() {
     document.querySelectorAll('.weight-wrap').forEach(function(wrap) {
       if (wrap.querySelector('.bar-toggle')) return;
@@ -1273,7 +1273,7 @@
       var cur = getBarCode(key);
       var bar = document.createElement('div');
       bar.className = 'bar-toggle';
-      bar.innerHTML = ['OL', 'NO', 'DB'].map(function(c) {
+      bar.innerHTML = ['OL', 'NO', 'DB', 'BW'].map(function(c) {
         return '<button type="button" class="bar-btn' + (cur === c ? ' on' : '') + '" id="b-' + key + '-' + c + '" title="' + BAR_TITLES[c] +
           '" onclick="toggleBar(\'' + key + '\',\'' + c + '\')">' + c + '</button>';
       }).join('');
@@ -1288,14 +1288,21 @@
   }
 
   function setBar(key, val) {
-    val = (val === 'OL' || val === 'NO' || val === 'DB') ? val : '';
+    val = (val === 'OL' || val === 'NO' || val === 'DB' || val === 'BW') ? val : '';
     // A barra também é partilhada pelo mesmo exercício noutro dia
     exGroup(key).forEach(function(k) {
       try { localStorage.setItem('fp-b-' + k, val || 'none'); } catch(e) {}
-      ['OL', 'NO', 'DB'].forEach(function(c) {
+      ['OL', 'NO', 'DB', 'BW'].forEach(function(c) {
         var b = document.getElementById('b-' + k + '-' + c);
         if (b) b.classList.toggle('on', val === c);
       });
+      // BW ↔ com peso muda o tipo de campos: refaz o painel de sets (o rascunho mantém-se)
+      var sp = document.getElementById('sp-' + k);
+      if (sp && sp.dataset.built === '1' && sp.dataset.mode !== 'tempo' && sp.dataset.mode !== inputMode(k)) {
+        sp.dataset.built = '0';
+        sp.innerHTML = '';
+        if (sp.classList.contains('open')) ensurePanel(k);
+      }
       updateExTotal(k);
     });
     applyLastHints();
@@ -3284,6 +3291,7 @@
   function inputMode(key) {
     var t = exMeta(exGroup(key)[0]).type;
     if (t === 'tempo') return 'tempo';
+    if (getBarCode(key) === 'BW') return 'bw'; // barra BW = só repetições
     if (t === 'kg') return 'kg';
     if (t === 'reps') return 'bw';
     if (effType(key) === 'kg') return 'kg';
@@ -3520,7 +3528,7 @@
     p.dataset.mode = mode;
     var foot = mode === 'bw' ? 'Total: <b>0</b> reps'
              : (mode === 'tempo' ? 'Tempo total: <b>0</b> s' : 'Volume total: <b>0</b> kg');
-    var addW = (mode === 'bw' && exMeta(exGroup(key)[0]).type !== 'reps') ? '<button type="button" class="set-addw">+ peso</button>' : '';
+    var addW = (mode === 'bw' && exMeta(exGroup(key)[0]).type !== 'reps' && getBarCode(key) !== 'BW') ? '<button type="button" class="set-addw">+ peso</button>' : '';
     p.innerHTML = '<div class="set-rows"></div><div class="set-foot">' +
       '<div class="set-foot-l"><button type="button" class="set-add">+ Set</button>' + addW + '</div>' +
       '<span class="set-total">' + foot + '</span></div>';
