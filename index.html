@@ -3932,10 +3932,10 @@
     var rows = rowsOf(key), i = selIdx(key), row = rows[i];
     if (!row) { addSetRow(key); rows = rowsOf(key); aSel[key] = rows.length - 1; return; }
     fillRowFromShown(key, row);
-    // O próximo set assume os valores do set que acabou de registar
     // No último set existente, fica no mesmo set (só o botão de novo set cria outro)
     if (i + 1 >= rows.length) { aSel[key] = i; return; }
-    hintFrom(row, rows[i + 1]);
+    // Herda do set equivalente do último treino; só sem histórico copia o set que acabou de registar
+    if (!lastSets(key)) hintFrom(row, rows[i + 1]);
     aSel[key] = i + 1;
   }
   function hintFrom(from, to) {
