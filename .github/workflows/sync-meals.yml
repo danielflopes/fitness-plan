@@ -1,0 +1,24 @@
+name: Sync Meals To Gist
+
+on:
+  push:
+    branches: [main]
+    paths: ['data/meals-log.json']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Escreve só meals.json no gist (não toca em weights.json nem insights.json)
+      - name: Upload meals.json to gist
+        env:
+          GH_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GIST_ID: 05158301a296e8d08403c8f70c2df299
+        run: |
+          jq -n --rawfile c data/meals-log.json '{files: {"meals.json": {content: $c}}}' \
+            | gh api -X PATCH "gists/${GIST_ID}" --input - > /dev/null
