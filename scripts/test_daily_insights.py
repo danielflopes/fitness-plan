@@ -155,8 +155,20 @@ def test_recent_meals_includes_totals_and_totals_only_days():
     m = {"weeks": [{"days": [{"date": "2026-12-14", "meals": [], "total": tot},
                              {"date": "2026-12-15", "meals": [{"desc": "x"}], "total": tot},
                              {"date": "2026-12-16", "meals": [], "total": None}]}]}
-    r = di.recent_meals(m)
+    r = di.recent_meals(m, today=date(2026, 12, 20))
     assert [x["data"] for x in r] == ["2026-12-14", "2026-12-15"] and r[1]["total"] == tot
+
+
+def test_recent_meals_skips_unlogged_and_today():
+    zero = {"kcal": 0, "protein_g": 0, "carbs_g": 0, "fat_g": 0}
+    ok = dict(zero, kcal=500)
+    m = {"weeks": [{"days": [{"date": "2026-12-14", "meals": [], "total": zero},
+                             {"date": "2026-12-15", "meals": [], "total": {"kcal": None}},
+                             {"date": "2026-12-13", "meals": [{"desc": "Sem registos nas fontes", "kcal": 0}], "total": None},
+                             {"date": "2026-12-16", "meals": [{"desc": "água"}], "total": zero},
+                             {"date": "2026-12-17", "meals": [], "total": ok},
+                             {"date": "2026-12-18", "meals": [{"desc": "x"}], "total": ok}]}]}
+    assert [x["data"] for x in di.recent_meals(m, today=date(2026, 12, 18))] == ["2026-12-16", "2026-12-17"]
 
 
 if __name__ == "__main__":

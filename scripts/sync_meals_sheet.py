@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Sincroniza refeições+macros de uma Google Sheet para data/meals-log.json e para o gist (meals.json).
 
+Lê dois separadores: o antigo (histórico, o primeiro) e o “Registo” (uma linha por refeição).
 Só stdlib. Uso:
-  python scripts/sync_meals_sheet.py [--csv-file f.csv] [--dry-run] [--no-gist] [--log data/meals-log.json]
-Env: SHEET_ID (default abaixo), SHEET_GID (opcional), GIST_ID + GIST_TOKEN (para escrever no gist).
-Se algo falhar, não escreve nada e sai com código != 0.
+  python scripts/sync_meals_sheet.py [--csv-file antigo.csv] [--log-csv-file registo.csv] [--dry-run] [--no-gist]
+                                     [--log data/meals-log.json]
+Env: SHEET_ID (default abaixo), SHEET_GID (separador antigo, opcional), SHEET_LOG_GID (separador Registo),
+GIST_ID + GIST_TOKEN (para escrever no gist).
+Se o Registo falhar, não escreve nada e sai com código != 0. Se só o separador antigo falhar, avisa e
+continua com o Registo + o que já está no gist + data/meals-log.json.
 """
 import argparse
 import csv
@@ -19,11 +23,14 @@ import urllib.request
 from datetime import date, datetime, timedelta
 
 DEFAULT_SHEET_ID = "1xmueLvLzmt_i0h7RrmzaOakEdqWqWDBIn0RLzWYaEhs"
+DEFAULT_LOG_GID = "384253019"  # separador “Registo”
+MACROS = ("kcal", "protein_g", "carbs_g", "fat_g")
 LOG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "meals-log.json")
 
 # campo -> prefixos de tokens aceites (já normalizados); "dia" só como token exato
 FIELDS = {
     "date": ("data", "date", "dia"),
+    "time": ("hora", "time"),
     "meal": ("refeicao", "meal", "descricao", "alimento", "food", "comida", "prato"),
     "kcal": ("kcal", "caloria", "calorie", "energia", "energy", "cal"),
     "protein_g": ("proteina", "protein", "prot"),
@@ -95,6 +102,18 @@ def parse_date(s, today=None):
     return None
 
 
+def parse_time(s):
+    """"HH:MM" a partir de 8:30, 08:30:00 ou 08h30; None se não der para ler."""
+    m = re.match(r"^(\d{1,2})\s*[:hH]\s*(\d{2})(?::\d{2})?$", str(s or "").strip())
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        return None
+    return "%02d:%02d" % (int(m.group(1)), int(m.group(2)))
+
+
+def warn(msg):
+    print("AVISO: %s" % msg, file=sys.stderr)
+
+
 def find_header(rows):
     """Primeira linha com >=2 campos reconhecidos, incluindo kcal ou macros."""
     for i, row in enumerate(rows):
@@ -113,16 +132,21 @@ def r1(x):
     return round(x, 1)
 
 
-def parse_rows(rows, today=None):
-    """Devolve {date_iso: {"meals": [...], "total": {...}|None, "note": str}}."""
+def parse_rows(rows, today=None, meal_log=False):
+    """Devolve {date_iso: {"meals": [...], "total": {...}|None, "note": str}}.
+
+    meal_log=True é o separador Registo: pode estar vazio e avisa sobre linhas incompletas."""
     h = find_header(rows)
+    if meal_log and (not h or "kcal" not in h[1] or not h[2]):
+        raise SheetError("Não reconheci o cabeçalho do separador Registo "
+                         "(Data,Hora,Refeição,Kcal,Proteína,Hidratos,Gordura,Nota).")
     if not h:
         raise SheetError(
             "Não encontrei colunas reconhecidas na sheet. Preciso de uma linha de cabeçalho com colunas tipo: "
             "Data, Refeição (ou Descrição/Alimento), Kcal (ou Calorias), Proteína, Hidratos (ou Carboidratos), Gordura.")
     hi, cols, desc_cols = h
     days, cur, cur_total = {}, None, {}
-    for row in rows[hi + 1:]:
+    for num, row in enumerate(rows[hi + 1:], hi + 2):
         row = list(row) + [""] * 20
         if "date" in cols:
             dtxt = row[cols["date"]]
@@ -130,15 +154,19 @@ def parse_rows(rows, today=None):
                 d = parse_date(dtxt, today)
                 cur = d.isoformat() if d else None  # data ilegível: ignora até à próxima
         if cur is None:
+            if meal_log and any(str(c).strip() for c in row):
+                warn("Registo, linha %d: sem data legível, ignorada." % num)
             continue
         cells = [norm(c) for c in row if str(c).strip()]
         if any(c in ("resumo semanal", "sem registo") for c in cells):
             continue
         desc = " – ".join(str(row[j]).strip() for j in desc_cols if str(row[j]).strip())
-        vals = {k: parse_num(row[cols[k]]) if k in cols else None for k in ("kcal", "protein_g", "carbs_g", "fat_g")}
+        vals = {k: parse_num(row[cols[k]]) if k in cols else None for k in MACROS}
         has_vals = any(v is not None for v in vals.values())
         if not desc and not has_vals:
             continue
+        if meal_log and desc and vals["kcal"] is None:
+            warn("Registo, %s: há uma refeição sem kcal (linha %d)." % (cur, num))
         note = str(row[cols["note"]]).strip() if "note" in cols else ""
         day = days.setdefault(cur, {"meals": [], "total": None, "note": ""})
         is_total = (not desc_cols) or norm(desc).startswith("total") or any(
@@ -150,19 +178,65 @@ def parse_rows(rows, today=None):
             continue
         if not has_vals:
             continue
-        day["meals"].append({"desc": desc or "(sem descrição)", **{k: r1(v or 0) for k, v in vals.items()}, "note": note})
+        meal = {"desc": desc or "(sem descrição)", **{k: r1(v or 0) for k, v in vals.items()}, "note": note}
+        t = parse_time(row[cols["time"]]) if "time" in cols else None
+        if t:
+            meal["time"] = t
+        day["meals"].append(meal)
     out = {}
     for iso, d in days.items():
         if d["meals"]:
-            total = {k: r1(sum(m[k] for m in d["meals"])) for k in ("kcal", "protein_g", "carbs_g", "fat_g")}
+            total = sum_meals(d["meals"])
         elif d["total"]:
             total = d["total"]
         else:
             continue
         out[iso] = {"date": iso, "meals": d["meals"], "total": total, "note": d["note"]}
-    if not out:
+    if not out and not meal_log:
         raise SheetError("Encontrei o cabeçalho mas nenhuma linha com data e valores. Confirma o formato das datas (dd/mm/aaaa) e os números.")
     return out
+
+
+def sum_meals(meals):
+    return {k: r1(sum(m[k] for m in meals)) for k in MACROS}
+
+
+def merge_tabs(old_days, log_days):
+    """Junta por data o separador antigo e o Registo, sem contar duas vezes a mesma refeição."""
+    out = dict(old_days)
+    for iso, new in log_days.items():
+        old = out.get(iso)
+        if not old or (new["meals"] and not old["meals"]):
+            out[iso] = new
+            continue
+        if not new["meals"]:
+            if not old["meals"]:
+                out[iso] = new
+            continue
+        # cada refeição do Registo anula no máximo uma igual (mesmos macros) do antigo
+        pending = [tuple(m[k] for k in MACROS) for m in new["meals"]]
+        meals = []
+        for m in old["meals"]:
+            key = tuple(m[k] for k in MACROS)
+            if key in pending:
+                pending.remove(key)
+            else:
+                meals.append(m)
+        meals += new["meals"]
+        note = " · ".join(n for n in (old["note"], new["note"]) if n)
+        out[iso] = {"date": iso, "meals": meals, "total": sum_meals(meals), "note": note}
+    return out
+
+
+def is_placeholder(meal):
+    """Linha “Sem registo…” a zeros (há dias assim no meals-log): não é uma refeição."""
+    return norm(meal.get("desc")).startswith("sem regist") and not meal.get("kcal")
+
+
+def is_logged(day):
+    """Sem refeições e com total 0/vazio = dia não registado."""
+    real = [m for m in day.get("meals") or [] if not is_placeholder(m)]
+    return bool(real or (day.get("total") or {}).get("kcal"))
 
 
 def week_key(iso):
@@ -184,8 +258,9 @@ def merge_with_log(sheet_days, log):
         for d in w.get("days", []) or []:
             if isinstance(d, dict) and d.get("date"):
                 merged[d["date"]] = d
-    merged.update(sheet_days)  # a sheet ganha nos dias que tem
-    return build_log(merged)
+    # a sheet ganha nos dias que tem (um dia a zero na sheet não apaga um registado no log)
+    merged.update({k: d for k, d in sheet_days.items() if is_logged(d)})
+    return build_log({k: d for k, d in merged.items() if is_logged(d)})
 
 
 def fetch_csv(sheet_id, gid=None):
@@ -216,27 +291,64 @@ def write_gist(gist_id, token, content):
         r.read()
 
 
+def read_gist_days(gist_id, token):
+    """Dias que já estão no meals.json do gist."""
+    headers = {"Authorization": "token " + token, "User-Agent": "fitness-plan-sync"}
+    url = "https://api.github.com/gists/" + gist_id
+    with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=30) as r:
+        f = json.load(r)["files"].get("meals.json")
+    if not f:
+        return {}
+    text = f["content"]
+    if f.get("truncated"):
+        with urllib.request.urlopen(urllib.request.Request(f["raw_url"], headers=headers), timeout=30) as r:
+            text = r.read().decode("utf-8")
+    return {d["date"]: d for w in json.loads(text)["weeks"] for d in w["days"]}
+
+
+def read_tab(path, gid):
+    if path:
+        with open(path, encoding="utf-8-sig") as f:
+            text = f.read()
+    else:
+        text = fetch_csv(os.environ.get("SHEET_ID") or DEFAULT_SHEET_ID, gid)
+    return list(csv.reader(io.StringIO(text)))
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--csv-file")
+    ap.add_argument("--csv-file", help="CSV do separador antigo (em vez de descarregar)")
+    ap.add_argument("--log-csv-file", help="CSV do separador Registo (em vez de descarregar)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-gist", action="store_true")
     ap.add_argument("--log", default=LOG_PATH)
     a = ap.parse_args(argv)
     try:
-        if a.csv_file:
-            with open(a.csv_file, encoding="utf-8-sig") as f:
-                text = f.read()
-        else:
-            text = fetch_csv(os.environ.get("SHEET_ID") or DEFAULT_SHEET_ID, os.environ.get("SHEET_GID"))
-        rows = list(csv.reader(io.StringIO(text)))
-        sheet_days = parse_rows(rows)
+        log_days = {}
+        # com --csv-file e sem --log-csv-file (testes) não se vai à rede buscar o Registo
+        if a.log_csv_file or not a.csv_file:
+            rows = read_tab(a.log_csv_file, os.environ.get("SHEET_LOG_GID") or DEFAULT_LOG_GID)
+            log_days = parse_rows(rows, meal_log=True)
+        try:
+            old_days = parse_rows(read_tab(a.csv_file, os.environ.get("SHEET_GID")))
+        except SheetError as e:
+            warn("separador antigo ignorado: %s" % e)
+            old_days = {}
+            gid, tok = os.environ.get("GIST_ID"), os.environ.get("GIST_TOKEN")
+            if gid and tok and not a.dry_run:  # sem o separador antigo, o histórico vem do gist
+                try:
+                    old_days = read_gist_days(gid, tok)
+                except Exception as e2:
+                    raise SheetError("separador antigo e gist indisponíveis: %s" % type(e2).__name__)
+        sheet_days = merge_tabs(old_days, log_days)
         try:
             with open(a.log, encoding="utf-8") as f:
                 log = json.load(f)
         except (OSError, ValueError):
             log = None
         result = merge_with_log(sheet_days, log)
+        if not result["weeks"]:
+            raise SheetError("Não há nenhum dia registado (sheet e data/meals-log.json).")
     except SheetError as e:
         print("ERRO: %s" % e, file=sys.stderr)
         return 2
