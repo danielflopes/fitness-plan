@@ -48,12 +48,15 @@ SYSTEM_PROMPT = (
     "Não faças afirmações médicas. Nunca inventes números: usa só os dados fornecidos. "
     "Se faltarem dados, diz isso com honestidade. Responde APENAS com JSON válido, sem texto à volta, "
     'neste formato: {"summary_md": "...", "nutrition": {"kcal":[min,max], "protein_g":[min,max], '
-    '"carbs_g":[min,max], "fat_g":[min,max], "why":"..."}}. '
+    '"carbs_g":[min,max], "fat_g":[min,max], "why":"..."}, "food_feedback": {"improve":"...", "good":"..."}}. '
     'O summary_md tem 3 secções em negrito: **O que correu bem**, **A melhorar**, **Sugestão para esta semana**; '
     "cada uma com 1 ou 2 linhas curtas (no máximo 15 palavras cada) que começam por '- '. Sê muito breve: "
     "o texto todo deve ser curto. O campo why tem 1 frase curta a explicar porque estas metas (ou porque ficam iguais). "
     "Nunca menciones códigos ou chaves internas (como wD-0 ou wB-2); usa sempre os nomes dos exercícios "
     "exatamente como te são dados. "
+    "O food_feedback usa o campo refeicoes (o que o Francis comeu): improve = 1 frase curta sobre UMA coisa a melhorar "
+    "na comida, good = 1 frase curta sobre UMA coisa boa; fala de alimentos específicos (ex.: fibra, vegetais, açúcar, "
+    "processados, peixe) do ponto de vista da saúde, só com base nas refeições dadas. Se não houver refeições, deixa ambos vazios (\"\"). "
     "Usa as calorias gastas (campos energia e treinos) para definir as metas de nutrição de modo a que o défice "
     "diário fique entre 200 e 500 kcal (recomposição corporal); se esses dados não existirem, mantém a abordagem atual."
 )
@@ -447,12 +450,40 @@ def parse_ai_response(text):
     return data["summary_md"].strip(), clamp_nutrition(data.get("nutrition") or {})
 
 
-def build_user_prompt(profile, body, training, nutrition, energy=None, workouts=None):
+def parse_food_feedback(text):
+    """Best-effort: returns {"improve","good"} or None. Never raises."""
+    try:
+        t = re.sub(r"^```(?:json)?\s*|\s*```$", "", (text or "").strip())
+        m = re.search(r"\{.*\}", t, re.S)
+        ff = json.loads(m.group(0)).get("food_feedback") if m else None
+    except Exception:
+        return None
+    if not isinstance(ff, dict):
+        return None
+    out = {k: str(ff.get(k) or "").strip()[:300] for k in ("improve", "good")}
+    return out if (out["improve"] or out["good"]) else None
+
+
+def recent_meals(meals, days=14):
+    """Compact meals.json (weeks/days) to the last `days` days with meals."""
+    rows = []
+    for w in (meals or {}).get("weeks", []) if isinstance(meals, dict) else []:
+        for d in w.get("days", []) or []:
+            if isinstance(d, dict) and d.get("meals"):
+                rows.append({"data": d.get("date"), "total": d.get("total"),
+                             "refeicoes": [m.get("desc") for m in d["meals"] if isinstance(m, dict)]})
+    rows.sort(key=lambda r: r["data"] or "")
+    return rows[-days:]
+
+
+def build_user_prompt(profile, body, training, nutrition, energy=None, workouts=None, meals=None):
     payload = {
         "perfil": profile, "metas_atuais": nutrition,
         "corpo_ultimos_120_dias": body[-60:], "treino": training,
         "data_hoje": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
     }
+    if meals:
+        payload["refeicoes"] = meals
     if energy:
         payload["energia"] = energy
     if workouts:
@@ -479,13 +510,14 @@ def build_insights(env, dry_run=False):
     body = wd["body"]
 
     # 2. gist
-    weights, previous = {}, None
+    weights, previous, meals = {}, None, []
     gist_id, gtoken = env.get("GIST_ID"), env.get("GIST_TOKEN")
     if gist_id and gtoken:
         try:
             gist = gist_get(gist_id, gtoken)
             weights = gist_file_json(gist, "weights.json", gtoken) or {}
             previous = gist_file_json(gist, "insights.json", gtoken)
+            meals = recent_meals(gist_file_json(gist, "meals.json", gtoken))
         except Exception as e:
             errors.append("Gist: %s" % type(e).__name__)
     else:
@@ -504,17 +536,20 @@ def build_insights(env, dry_run=False):
     energy = build_energy(wd["activity"], wd["workouts"], current) if wd["activity"] else None
 
     # 4. AI
-    summary, nutrition = None, current
+    summary, nutrition, food_feedback = None, current, None
     try:
         if not env.get("ANTHROPIC_API_KEY"):
             raise RuntimeError("ANTHROPIC_API_KEY em falta")
         text = call_claude(env["ANTHROPIC_API_KEY"], SYSTEM_PROMPT,
-                           build_user_prompt(PROFILE, body, training, current, energy, workouts))
+                           build_user_prompt(PROFILE, body, training, current, energy, workouts, meals))
         summary, nutrition = parse_ai_response(text)
+        food_feedback = parse_food_feedback(text)
     except ValueError:
         errors.append("Não consegui ler a resposta da IA. Mantive as metas anteriores.")
     except Exception as e:
         errors.append("IA: %s" % type(e).__name__)
+    if food_feedback is None and isinstance(previous, dict):
+        food_feedback = previous.get("food_feedback")
     if summary is None:
         summary = (previous or {}).get("summary_md") if isinstance(previous, dict) else None
         summary = summary or "Hoje não foi possível gerar a análise. Tenta outra vez mais tarde."
@@ -529,6 +564,7 @@ def build_insights(env, dry_run=False):
         "summary_md": summary,
         "nutrition": nutrition,
         "previous_nutrition": current,
+        "food_feedback": food_feedback,
         "errors": errors,
     }
 
