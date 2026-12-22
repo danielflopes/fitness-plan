@@ -48,7 +48,7 @@ SYSTEM_PROMPT = (
     "Não faças afirmações médicas. Nunca inventes números: usa só os dados fornecidos. "
     "Se faltarem dados, diz isso com honestidade. Responde APENAS com JSON válido, sem texto à volta, "
     'neste formato: {"summary_md": "...", "nutrition": {"kcal":[min,max], "protein_g":[min,max], '
-    '"carbs_g":[min,max], "fat_g":[min,max], "why":"..."}, "food_feedback": {"improve":"...", "good":"..."}}. '
+    '"carbs_g":[min,max], "fat_g":[min,max], "why":"..."}, "food_feedback": {"improve":"...", "good":"...", "extra":["..."]}}. '
     'O summary_md tem 3 secções em negrito: **O que correu bem**, **A melhorar**, **Sugestão para esta semana**; '
     "cada uma com 1 ou 2 linhas curtas (no máximo 15 palavras cada) que começam por '- '. Sê muito breve: "
     "o texto todo deve ser curto. O campo why tem 1 frase curta a explicar porque estas metas (ou porque ficam iguais). "
@@ -57,6 +57,7 @@ SYSTEM_PROMPT = (
     "O food_feedback usa o campo refeicoes (o que o Francis comeu): improve = 1 frase curta sobre UMA coisa a melhorar "
     "na comida, good = 1 frase curta sobre UMA coisa boa; fala de alimentos específicos (ex.: fibra, vegetais, açúcar, "
     "processados, peixe) do ponto de vista da saúde, só com base nas refeições dadas. Se não houver refeições, deixa ambos vazios (\"\"). "
+    "extra é uma lista de 0 a 3 frases curtas com outros pontos realmente úteis sobre a comida (só se forem relevantes; senão []). "
     "Usa as calorias gastas (campos energia e treinos) para definir as metas de nutrição de modo a que o défice "
     "diário fique entre 200 e 500 kcal (recomposição corporal); se esses dados não existirem, mantém a abordagem atual."
 )
@@ -461,7 +462,9 @@ def parse_food_feedback(text):
     if not isinstance(ff, dict):
         return None
     out = {k: str(ff.get(k) or "").strip()[:300] for k in ("improve", "good")}
-    return out if (out["improve"] or out["good"]) else None
+    ex = ff.get("extra")
+    out["extra"] = [str(x).strip()[:300] for x in ex if str(x).strip()][:3] if isinstance(ex, list) else []
+    return out if (out["improve"] or out["good"] or out["extra"]) else None
 
 
 def recent_meals(meals, days=14):

@@ -1566,9 +1566,10 @@
     note.style.display = '';
     note.innerHTML = '<div class="ai-meta">Ajustado pela IA em ' + escHtml(fmtDM(insights.generated_at)) + '</div>' +
       (n.why ? '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px">' + escHtml(n.why) + '</div>' : '') +
-      (ff && (ff.improve || ff.good) ? '<div style="font-size:13px;line-height:1.5;margin-top:10px">' +
+      (ff && (ff.improve || ff.good || (ff.extra && ff.extra.length)) ? '<div style="font-size:13px;line-height:1.5;margin-top:10px">' +
         (ff.good ? '<div>✅ ' + escHtml(ff.good) + '</div>' : '') +
-        (ff.improve ? '<div>⚠️ ' + escHtml(ff.improve) + '</div>' : '') + '</div>' : '');
+        (ff.improve ? '<div>⚠️ ' + escHtml(ff.improve) + '</div>' : '') +
+        (ff.extra || []).map(function(x) { return '<div>💡 ' + escHtml(x) + '</div>'; }).join('') + '</div>' : '');
   }
   function renderBodyCard() {
     var sum = document.getElementById('body-sum'), wrap = document.getElementById('body-chart-wrap');
