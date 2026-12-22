@@ -516,7 +516,7 @@ def call_claude(api_key, system, user):
     return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
 
 
-PROFILE = {"sexo": "masculino", "idade": 35, "altura_cm": 168,
+PROFILE = {"sexo": "masculino", "idade": 36, "altura_cm": 168,
            "objetivo": "recomposição corporal (perder gordura e ganhar músculo)"}
 
 
