@@ -18,7 +18,12 @@ if [ -z "$CODE" ]; then echo "Não recebi o código. Tenta outra vez."; exit 1; 
 RESP=$(curl -s https://wbsapi.withings.net/v2/oauth2 --data-urlencode action=requesttoken --data-urlencode grant_type=authorization_code \
   --data-urlencode "client_id=$CID" --data-urlencode "client_secret=$CSEC" --data-urlencode "code=$CODE" --data-urlencode "redirect_uri=$REDIR")
 RT=$(python3 -c 'import json,sys;d=json.loads(sys.argv[1]);print(d.get("body",{}).get("refresh_token","") if d.get("status")==0 else "")' "$RESP")
-if [ -z "$RT" ]; then echo "A Withings recusou (o código dura só 30 s). Corre outra vez e sê rápido."; exit 1; fi
+if [ -z "$RT" ]; then
+  ERR=$(python3 -c 'import json,sys;d=json.loads(sys.argv[1]);print(d.get("status"),str(d.get("error",""))[:120])' "$RESP")
+  echo "A Withings recusou: $ERR"
+  echo "Se diz 'client id/secret', o ID ou o Secret estão errados. Senão, corre outra vez e sê rápido (o código dura 30 s)."
+  exit 1
+fi
 printf %s "$RT" | pbcopy
 echo "✅ Refresh token copiado. Cola-o no GitHub como WITHINGS_REFRESH_TOKEN."
 open "https://github.com/danielflopes/fitness-plan/settings/secrets/actions/WITHINGS_REFRESH_TOKEN"
