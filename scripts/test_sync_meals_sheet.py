@@ -71,6 +71,20 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(wk2[0]["total"]["kcal"], 960.5)  # a sheet ganha
         self.assertEqual(out["weeks"][0]["days"][0]["date"], "2026-12-10")
 
+    def test_summary_block_and_us_numbers(self):
+        csv_text = (
+            "Média Diária (kcal),Total Semanal (kcal),Total Semanal Proteína (g),,,,,,\n"
+            '"1,235","7,408",590.8,,,,,,\n'
+            "Data,Dia da Semana,Tipo,Refeição / Descrição,Calorias (kcal),Proteína (g),Hidratos (g),Gordura (g),Notas\n"
+            "2026-12-20,Domingo,Refeição,Batido,582,85.,42.,8.,\n"
+            "2026-12-20,Domingo,Total Diário,,582,85.,42.,8.,\n"
+            '2026-12-14,Segunda-feira,Total Diário,Resumo,"1,667",153.,154.,46.,incompleto\n'
+            ',,Resumo Semanal,Semana,"7,408",590.8,797.,222.2,\n')
+        d = s.parse_rows(rows(csv_text), today)
+        self.assertEqual(len(d["2026-12-20"]["meals"]), 1)
+        self.assertEqual(d["2026-12-14"]["total"]["kcal"], 1667)
+        self.assertEqual(d["2026-12-14"]["note"], "incompleto")
+
     def test_cli_error_writes_nothing(self):
         with tempfile.TemporaryDirectory() as t:
             f = os.path.join(t, "x.csv")

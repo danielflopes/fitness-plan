@@ -58,7 +58,9 @@ def parse_num(s):
     s = norm(s).replace("kcal", "").replace("g", "").replace(" ", "").replace("\u00a0", "")
     if not s or s in ("-", "--"):
         return None
-    if "," in s and "." in s:  # 1.234,5 -> 1234.5
+    if re.match(r"^-?\d{1,3}(,\d{3})+(\.\d*)?$", s):  # 1,667 -> 1667
+        s = s.replace(",", "")
+    elif "," in s and "." in s:  # 1.234,5 -> 1234.5
         s = s.replace(".", "").replace(",", ".")
     else:
         s = s.replace(",", ".")
@@ -101,7 +103,7 @@ def find_header(rows):
             f = field_for(cell) if str(cell).strip() else None
             if f and f not in cols:
                 cols[f] = j
-        if len(cols) >= 2 and any(k in cols for k in ("kcal", "protein_g", "carbs_g", "fat_g")):
+        if "date" in cols and len(cols) >= 2 and any(k in cols for k in ("kcal", "protein_g", "carbs_g", "fat_g")):
             desc = [j for j, cell in enumerate(row) if field_for(cell) == "meal"]
             return i, cols, desc
     return None
@@ -129,6 +131,9 @@ def parse_rows(rows, today=None):
                 cur = d.isoformat() if d else None  # data ilegível: ignora até à próxima
         if cur is None:
             continue
+        cells = [norm(c) for c in row if str(c).strip()]
+        if any(c in ("resumo semanal", "sem registo") for c in cells):
+            continue
         desc = " – ".join(str(row[j]).strip() for j in desc_cols if str(row[j]).strip())
         vals = {k: parse_num(row[cols[k]]) if k in cols else None for k in ("kcal", "protein_g", "carbs_g", "fat_g")}
         has_vals = any(v is not None for v in vals.values())
@@ -137,10 +142,11 @@ def parse_rows(rows, today=None):
         note = str(row[cols["note"]]).strip() if "note" in cols else ""
         day = days.setdefault(cur, {"meals": [], "total": None, "note": ""})
         is_total = (not desc_cols) or norm(desc).startswith("total") or any(
-            norm(c) in ("total", "totais", "total dia", "total do dia") for c in row if str(c).strip())
+            re.match(r"^(total|totais)( diario| dia| do dia)?$", c) for c in cells)
         if is_total:
             if has_vals:
                 day["total"] = {k: r1(v or 0) for k, v in vals.items()}
+                day["note"] = note
             continue
         if not has_vals:
             continue
