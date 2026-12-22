@@ -20,6 +20,15 @@ jobs:
 
       - run: pip install -r scripts/requirements.txt
 
+      # Dados de refeições frescos para a análise (não bloqueia se a sheet falhar)
+      - name: Sync meals sheet
+        continue-on-error: true
+        env:
+          GIST_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GIST_ID: 05158301a296e8d08403c8f70c2df299
+          SHEET_ID: 1xmueLvLzmt_i0h7RrmzaOakEdqWqWDBIn0RLzWYaEhs
+        run: python scripts/sync_meals_sheet.py
+
       # The script refreshes Withings first and writes the rotated token to
       # NEW_REFRESH_TOKEN_FILE before calling the AI.
       - name: Generate insights

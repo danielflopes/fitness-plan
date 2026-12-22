@@ -48,7 +48,8 @@ SYSTEM_PROMPT = (
     "Não faças afirmações médicas. Nunca inventes números: usa só os dados fornecidos. "
     "Se faltarem dados, diz isso com honestidade. Responde APENAS com JSON válido, sem texto à volta, "
     'neste formato: {"summary_md": "...", "nutrition": {"kcal":[min,max], "protein_g":[min,max], '
-    '"carbs_g":[min,max], "fat_g":[min,max], "why":"..."}, "food_feedback": {"improve":"...", "good":"...", "extra":["..."]}}. '
+    '"carbs_g":[min,max], "fat_g":[min,max], "why":"..."}, "food_feedback": {"improve":"...", "good":"...", "extra":["..."], '
+    '"positives":["..."], "to_improve":["..."]}}. '
     'O summary_md tem 3 secções em negrito: **O que correu bem**, **A melhorar**, **Sugestão para esta semana**; '
     "cada uma com 1 ou 2 linhas curtas (no máximo 15 palavras cada) que começam por '- '. Sê muito breve: "
     "o texto todo deve ser curto. O campo why tem 1 frase curta a explicar porque estas metas (ou porque ficam iguais). "
@@ -57,6 +58,10 @@ SYSTEM_PROMPT = (
     "O food_feedback usa o campo refeicoes (o que o Francis comeu): improve = 1 frase curta sobre UMA coisa a melhorar "
     "na comida, good = 1 frase curta sobre UMA coisa boa; fala de alimentos específicos (ex.: fibra, vegetais, açúcar, "
     "processados, peixe) do ponto de vista da saúde, só com base nas refeições dadas. Se não houver refeições, deixa ambos vazios (\"\"). "
+    "Analisa a alimentação dos últimos 14 dias (campo refeicoes, com total diário de kcal, proteína, hidratos e gordura) "
+    "face às metas atuais: positives = até 4 frases curtas com pontos positivos (ex.: dias que cumpriram a proteína, "
+    "consistência, boas escolhas); to_improve = até 4 frases curtas com pontos a melhorar (ex.: dias fora da meta de kcal, "
+    "proteína baixa, gordura alta, falta de vegetais/fibra). Cita números só se vierem nos dados; senão listas vazias. "
     "extra é uma lista de 0 a 3 frases curtas com outros pontos realmente úteis sobre a comida (só se forem relevantes; senão []). "
     "Usa as calorias gastas (campos energia e treinos) para definir as metas de nutrição de modo a que o défice "
     "diário fique entre 200 e 500 kcal (recomposição corporal); se esses dados não existirem, mantém a abordagem atual."
@@ -464,7 +469,10 @@ def parse_food_feedback(text):
     out = {k: str(ff.get(k) or "").strip()[:300] for k in ("improve", "good")}
     ex = ff.get("extra")
     out["extra"] = [str(x).strip()[:300] for x in ex if str(x).strip()][:3] if isinstance(ex, list) else []
-    return out if (out["improve"] or out["good"] or out["extra"]) else None
+    for k in ("positives", "to_improve"):
+        v = ff.get(k)
+        out[k] = [str(x).strip()[:300] for x in v if str(x).strip()][:4] if isinstance(v, list) else []
+    return out if any(out[k] for k in out) else None
 
 
 def recent_meals(meals, days=14):
@@ -472,9 +480,9 @@ def recent_meals(meals, days=14):
     rows = []
     for w in (meals or {}).get("weeks", []) if isinstance(meals, dict) else []:
         for d in w.get("days", []) or []:
-            if isinstance(d, dict) and d.get("meals"):
+            if isinstance(d, dict) and (d.get("meals") or d.get("total")):
                 rows.append({"data": d.get("date"), "total": d.get("total"),
-                             "refeicoes": [m.get("desc") for m in d["meals"] if isinstance(m, dict)]})
+                             "refeicoes": [m.get("desc") for m in d.get("meals") or [] if isinstance(m, dict)]})
     rows.sort(key=lambda r: r["data"] or "")
     return rows[-days:]
 

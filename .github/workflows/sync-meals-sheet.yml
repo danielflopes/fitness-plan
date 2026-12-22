@@ -1,0 +1,25 @@
+name: Sync Meals From Sheet
+
+on:
+  schedule:
+    - cron: '30 21 * * *'  # diário 21:30 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Lê a Google Sheet (refeições+macros), junta com data/meals-log.json e escreve só meals.json no gist
+      - name: Sync sheet to gist
+        env:
+          GIST_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GIST_ID: 05158301a296e8d08403c8f70c2df299
+          SHEET_ID: 1xmueLvLzmt_i0h7RrmzaOakEdqWqWDBIn0RLzWYaEhs
+        run: python scripts/sync_meals_sheet.py
