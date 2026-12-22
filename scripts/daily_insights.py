@@ -505,7 +505,7 @@ def build_user_prompt(profile, body, training, nutrition, energy=None, workouts=
 def call_claude(api_key, system, user):
     import anthropic
     client = anthropic.Anthropic(api_key=api_key)
-    msg = client.messages.create(model=MODEL, max_tokens=2000, system=system,
+    msg = client.messages.create(model=MODEL, max_tokens=8000, system=system,
                                  messages=[{"role": "user", "content": user}])
     return "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
 
