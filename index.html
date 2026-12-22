@@ -39,7 +39,7 @@
     --bg: #f4f6f9; --surface: #ffffff; --border: #dde2ec;
     --text: #1a1e2e; --muted: #4a5270; --faint: #8a91aa;
     --green: #0f7f56; --green-bg: #e6f7f1; --green-bd: #a8dfc9;
-    --amber: #92580a; --amber-bg: #fff8e6; --amber-bd: #f5d08a;
+    --amber: #92580a; --amber-bg: #fff8e6; --amber-bd: #f5d08a; --warn: #e5a210;
     --blue: #1a5cb8; --blue-bg: #e8f0fb; --blue-bd: #a3c0ef;
     --purple: #6b3fba; --purple-bg: #f0eafb; --purple-bd: #c4a8ef;
     --pink: #a8316b; --pink-bg: #fdeaf1; --pink-bd: #f0b4ce;
@@ -55,7 +55,7 @@
     --bg: #0f1218; --surface: #1a1f2b; --border: #2a3142;
     --text: #e8ebf3; --muted: #a9b1c7; --faint: #6f7790;
     --green: #34d399; --green-bg: rgba(15,127,86,.18); --green-bd: rgba(52,211,153,.38);
-    --amber: #f5b64a; --amber-bg: rgba(245,166,35,.15); --amber-bd: rgba(245,182,74,.35);
+    --amber: #f5b64a; --warn: #f5b64a; --amber-bg: rgba(245,166,35,.15); --amber-bd: rgba(245,182,74,.35);
     --blue: #6aa3f5; --blue-bg: rgba(26,92,184,.22); --blue-bd: rgba(106,163,245,.38);
     --purple: #b794f6; --purple-bg: rgba(107,63,186,.22); --purple-bd: rgba(183,148,246,.38);
     --pink: #f472b6; --pink-bg: rgba(168,49,107,.22); --pink-bd: rgba(244,114,182,.38);
@@ -531,6 +531,7 @@
   .nt-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
   .nt-tiles div { background: var(--bg); border-radius: 12px; padding: 10px 8px; font-size: 12px; line-height: 1.3; color: var(--muted); }
   .nt-tiles b { display: block; font-size: 17px; color: var(--text); white-space: nowrap; }
+  .nt-sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; background: var(--amber-bd); }
   #nutrition .nc-card { padding: 0 16px; }
   .nc-toggle { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 10px 0; border: 0; background: none; color: var(--text); text-align: left; }
   .nc-toggle .nm-main { display: block; }
@@ -1724,8 +1725,10 @@
     document.getElementById('nd-next').disabled = iso >= y;
     var kcal = nutTarget('kcal'), eaten = day ? nutRound(day.total.kcal) : 0;
     var fill = day ? Math.min(100, eaten / kcal[1] * 100) : 0;
+    var partial = !!day && !nutIsFull(iso);
     var arc = document.getElementById('nd-arc');
     arc.setAttribute('stroke-dasharray', fill + ' 100');
+    arc.style.stroke = partial ? 'var(--warn)' : '';
     arc.style.display = fill > 0 ? '' : 'none'; // a ponta redonda desenharia um ponto a zero
     document.getElementById('nd-center').innerHTML = day ?
       '<b>' + eaten + '</b><span>de ' + escHtml(rangeTxt(kcal)) + '</span><span>kcal</span>' : '<span>Sem registo neste dia</span>';
@@ -1736,7 +1739,11 @@
         '</b> / ' + escHtml(rangeTxt(t, ' g')) + '</span></div><div class="nd-track"><i style="width:' + pct +
         '%;background:var(' + m[2] + ')"></i></div></div>';
     }).join('');
-    document.getElementById('nd-status').textContent = !day ? 'Meta: ' + rangeTxt(kcal, ' kcal') :
+    var status = document.getElementById('nd-status');
+    status.className = partial ? 'nc-msg' : 'nd-status';
+    status.textContent = partial ? '⚠️ Dia incompleto: ' +
+      (day.meals.length ? 'menos de ' + NUT_FULL_DAY_MEALS + ' refeições' : 'sem detalhe das refeições') + '. Não conta para as médias.' :
+      !day ? 'Meta: ' + rangeTxt(kcal, ' kcal') :
       eaten < kcal[0] ? (kcal[0] - eaten) + ' kcal abaixo da meta' :
       eaten > kcal[1] ? (eaten - kcal[1]) + ' kcal acima da meta' : 'Dentro da meta';
   }
@@ -1788,11 +1795,15 @@
   function nutIsFull(iso) {
     return !!nutDays[iso] && nutDays[iso].meals.length >= NUT_FULL_DAY_MEALS;
   }
+  // Dias incompletos aparecem a âmbar; só os completos entram nas médias
+  function nutBarColor(iso, sel) {
+    return cv(nutIsFull(iso) ? (iso === sel ? '--blue' : '--blue-bd') : (iso === sel ? '--warn' : '--amber-bd'));
+  }
   function nutPaintBars() {
     var c = charts.nut;
     if (!c) return;
     var sel = nutSelected();
-    c.data.datasets[0].backgroundColor = c.$nutDays.map(function(d) { return cv(d === sel ? '--blue' : '--blue-bd'); });
+    c.data.datasets[0].backgroundColor = c.$nutDays.map(function(d) { return nutBarColor(d, sel); });
     c.update('none');
   }
   function renderNutTrend() {
@@ -1814,7 +1825,10 @@
       '<div><b>' + avg('kcal') + '</b>kcal/dia</div>' +
       '<div><b>' + protein + (full.length ? ' g' : '') + '</b>proteína/dia</div>' +
       '<div><b>' + full.length + ' de ' + days.length + '</b>dias completos</div>';
-    document.getElementById('nt-note').textContent = 'Só contam dias com ' + NUT_FULL_DAY_MEALS + ' ou mais refeições.';
+    var partial = days.some(function(d) { return nutDays[d] && !nutIsFull(d); });
+    document.getElementById('nt-note').innerHTML = partial ?
+      '<i class="nt-sw" aria-hidden="true"></i>Dia incompleto (menos de ' + NUT_FULL_DAY_MEALS + ' refeições), não conta para as médias.' :
+      'Só contam dias com ' + NUT_FULL_DAY_MEALS + ' ou mais refeições.';
     if (typeof Chart === 'undefined') return;
     var kcal = nutTarget('kcal'), sel = nutSelected();
     var band = {
@@ -1834,8 +1848,8 @@
       data: {
         labels: days.map(function(d) { return nutSpan === 7 ? 'DSTQQSS'.charAt(nutWeekday(d)) : String(+d.slice(8, 10)); }),
         datasets: [{ label: 'kcal', borderRadius: nutSpan === 7 ? 6 : 2,
-          data: days.map(function(d) { return nutIsFull(d) ? nutRound(nutDays[d].total.kcal) : null; }),
-          backgroundColor: days.map(function(d) { return cv(d === sel ? '--blue' : '--blue-bd'); }) }]
+          data: days.map(function(d) { return nutDays[d] ? nutRound(nutDays[d].total.kcal) : null; }),
+          backgroundColor: days.map(function(d) { return nutBarColor(d, sel); }) }]
       },
       options: {
         responsive: true, maintainAspectRatio: false, animation: false,
