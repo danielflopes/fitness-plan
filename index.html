@@ -75,8 +75,9 @@
   .header-title { flex: 1; min-width: 0; }
   .header h1 { font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
   .header p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .hd-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
   .header-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  #sync-status { font-size: 10px; font-family: monospace; color: var(--faint); max-width: 90px; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #sync-status { font-size: 10px; font-family: monospace; color: var(--faint); min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .icon-btn { background: var(--glass-btn); -webkit-backdrop-filter: blur(20px) saturate(170%); backdrop-filter: blur(20px) saturate(170%); border: 1px solid var(--border); border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); padding: 0; }
   .icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .tabs { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(calc(100% - 20px), 440px); height: 62px; display: flex; gap: 2px; padding: 5px; background: var(--glass-tabs); border: 1px solid var(--border); border-radius: 34px; box-shadow: 0 10px 30px rgba(var(--shadow-c),.15); -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); z-index: 120; }
@@ -546,9 +547,8 @@
 <body>
 <div class="header">
   <div class="header-top">
-    <div class="header-title"><h1>Fitness</h1><p>Male · 35 · 72kg · 168cm · ~21% BF</p></div>
+    <div class="header-title"><div class="hd-row"><h1>Fitness</h1><span id="sync-status"></span></div><p id="hd-now">36 anos · 168 cm</p><p>Objetivo: 72 kg · 18–19% gordura</p></div>
     <div class="header-right">
-      <span id="sync-status"></span>
       <div class="more-wrap">
         <button class="icon-btn" id="more-btn" onclick="toggleMoreMenu(event)" aria-label="Mais" aria-haspopup="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="12" cy="19" r="1.2"/></svg></button>
         <div class="more-menu" id="more-menu">
@@ -2048,7 +2048,20 @@
         (w.hr_avg ? ' · FC ' + w.hr_avg : '') + '</span></div>';
     }).join('');
   }
+  function renderHeader() {
+    var body = ((insights && insights.body) || []).filter(function(r) { return r && r.date; })
+      .sort(function(a, b) { return String(a.date).localeCompare(String(b.date)); });
+    var parts = ['36 anos', '168 cm'];
+    [['weight_kg', ' kg'], ['fat_pct', '% gordura']].forEach(function(d) {
+      for (var i = body.length - 1; i >= 0; i--) {
+        var v = body[i][d[0]];
+        if (v != null && isFinite(v)) { parts.push(Number(v).toFixed(1).replace('.', ',') + d[1]); break; }
+      }
+    });
+    document.getElementById('hd-now').textContent = parts.join(' · ');
+  }
   function renderInsights() {
+    renderHeader();
     var b = document.getElementById('ai-body'), d = document.getElementById('ai-date');
     if (b) {
       if (insights && insights.summary_md) {
