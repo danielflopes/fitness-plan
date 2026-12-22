@@ -138,6 +138,27 @@ def test_build_no_config():
     assert out["nutrition"] == di.DEFAULT_NUTRITION and out["errors"]
 
 
+def test_parse_food_feedback_extended():
+    t = json.dumps({"food_feedback": {"improve": "a", "good": "b", "extra": ["x", "", "y"],
+                    "positives": ["p1", "p2", "p3", "p4", "p5"], "to_improve": ["m1"]}})
+    ff = di.parse_food_feedback(t)
+    assert ff["positives"] == ["p1", "p2", "p3", "p4"] and ff["to_improve"] == ["m1"] and ff["extra"] == ["x", "y"]
+    # retrocompatível: sem os campos novos
+    ff = di.parse_food_feedback('{"food_feedback": {"improve": "a", "good": ""}}')
+    assert ff["improve"] == "a" and ff["positives"] == [] and ff["to_improve"] == []
+    assert di.parse_food_feedback('{"food_feedback": {"improve": "", "good": ""}}') is None
+    assert di.parse_food_feedback("lixo") is None
+
+
+def test_recent_meals_includes_totals_and_totals_only_days():
+    tot = {"kcal": 1, "protein_g": 2, "carbs_g": 3, "fat_g": 4}
+    m = {"weeks": [{"days": [{"date": "2026-12-14", "meals": [], "total": tot},
+                             {"date": "2026-12-15", "meals": [{"desc": "x"}], "total": tot},
+                             {"date": "2026-12-16", "meals": [], "total": None}]}]}
+    r = di.recent_meals(m)
+    assert [x["data"] for x in r] == ["2026-12-14", "2026-12-15"] and r[1]["total"] == tot
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

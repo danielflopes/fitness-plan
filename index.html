@@ -667,6 +667,27 @@
         <div class="mac"><div class="mac-l">Fats</div><div class="mac-v">60–70g</div><div class="mac-n">Quality sources</div></div>
       </div>
       <div id="nut-ai" style="display:none;margin-top:12px"></div>
+      <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:12px">
+        <button class="ai-btn" id="nut-refresh" type="button" onclick="refreshInsights('nut-refresh','nut-msg')">Atualizar análise</button>
+      </div>
+      <div class="ai-msg" id="nut-msg" style="display:none"></div>
+    </div>
+
+    <!-- Macros por dia / semana -->
+    <div class="card" id="mac-card">
+      <div class="stitle">Macros</div>
+      <div id="mac-empty" style="font-size:12px;color:var(--muted)">Sem dados de refeições ainda.</div>
+      <div id="mac-body" style="display:none">
+        <div class="ai-meta" style="margin-bottom:6px">Por dia · kcal (últimos 14 dias)</div>
+        <div class="pr-chart-wrap" style="height:170px"><canvas id="mac-d-kcal"></canvas></div>
+        <div class="ai-meta" style="margin:12px 0 6px">Por dia · proteína / hidratos / gordura (g)</div>
+        <div class="pr-chart-wrap" style="height:190px"><canvas id="mac-d-g"></canvas></div>
+        <div class="ai-meta" style="margin:14px 0 6px">Por semana · média diária de kcal</div>
+        <div class="pr-chart-wrap" style="height:160px"><canvas id="mac-w-kcal"></canvas></div>
+        <div class="ai-meta" style="margin:12px 0 6px">Por semana · média diária de P / H / G (g)</div>
+        <div class="pr-chart-wrap" style="height:190px"><canvas id="mac-w-g"></canvas></div>
+        <div id="mac-target" style="font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5"></div>
+      </div>
     </div>
 
     <!-- Gasto vs consumo -->
@@ -1498,6 +1519,7 @@
 
   // ── Insights IA (gist: insights.json) ───────────────────────
   var insights = null;
+  var meals = null;
   var NUT_DEFAULT = { kcal: [1900, 2000], protein_g: [140, 150], carbs_g: [180, 200], fat_g: [60, 70] };
 
   function escHtml(t) {
@@ -1532,7 +1554,19 @@
     if (inList) out += '</ul>';
     return out;
   }
+  function readMeals(data) {
+    var f = data && data.files && data.files['meals.json'];
+    if (!f) return;
+    var apply = function(txt) {
+      try { meals = JSON.parse(txt); } catch (e) { meals = null; }
+      renderMacrosCard();
+    };
+    if (f.truncated && f.raw_url) {
+      fetch(f.raw_url).then(function(r) { return r.text(); }).then(apply).catch(function() {});
+    } else apply(f.content || '');
+  }
   function readInsights(data) {
+    readMeals(data);
     var f = data && data.files && data.files['insights.json'];
     if (!f) { insights = null; renderInsights(); return; }
     var apply = function(txt) {
@@ -1566,10 +1600,93 @@
     note.style.display = '';
     note.innerHTML = '<div class="ai-meta">Ajustado pela IA em ' + escHtml(fmtDM(insights.generated_at)) + '</div>' +
       (n.why ? '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px">' + escHtml(n.why) + '</div>' : '') +
-      (ff && (ff.improve || ff.good || (ff.extra && ff.extra.length)) ? '<div style="font-size:13px;line-height:1.5;margin-top:10px">' +
-        (ff.good ? '<div>✅ ' + escHtml(ff.good) + '</div>' : '') +
-        (ff.improve ? '<div>⚠️ ' + escHtml(ff.improve) + '</div>' : '') +
+      (ff && (ff.improve || ff.good || (ff.extra && ff.extra.length) || (ff.positives && ff.positives.length) || (ff.to_improve && ff.to_improve.length)) ? '<div style="font-size:13px;line-height:1.5;margin-top:10px">' +
+        (ff.positives && ff.positives.length ? ff.positives.map(function(x) { return '<div>✅ ' + escHtml(x) + '</div>'; }).join('') :
+          (ff.good ? '<div>✅ ' + escHtml(ff.good) + '</div>' : '')) +
+        (ff.to_improve && ff.to_improve.length ? ff.to_improve.map(function(x) { return '<div>⚠️ ' + escHtml(x) + '</div>'; }).join('') :
+          (ff.improve ? '<div>⚠️ ' + escHtml(ff.improve) + '</div>' : '')) +
         (ff.extra || []).map(function(x) { return '<div>💡 ' + escHtml(x) + '</div>'; }).join('') + '</div>' : '');
+  }
+  function isoAddDays(iso, n) {
+    var d = new Date(iso + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+  function mondayOf(iso) {
+    var wd = (new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7;
+    return isoAddDays(iso, -wd);
+  }
+  function renderMacrosCard() {
+    var empty = document.getElementById('mac-empty'), body = document.getElementById('mac-body');
+    if (!empty || !body) return;
+    var days = [];
+    ((meals && meals.weeks) || []).forEach(function(w) {
+      (w.days || []).forEach(function(d) {
+        if (d && /^\d{4}-\d{2}-\d{2}$/.test(d.date || '') && d.total && d.total.kcal != null) days.push(d);
+      });
+    });
+    ['mdk', 'mdg', 'mwk', 'mwg'].forEach(function(k) { if (charts[k]) { charts[k].destroy(); charts[k] = null; } });
+    if (!days.length) { empty.style.display = ''; body.style.display = 'none'; return; }
+    empty.style.display = 'none'; body.style.display = '';
+    if (typeof Chart === 'undefined') return;
+    days.sort(function(a, b) { return a.date < b.date ? -1 : 1; });
+    var byDate = {};
+    days.forEach(function(d) { byDate[d.date] = d.total; });
+    var nut = (insights && insights.nutrition && insights.nutrition.kcal) ? insights.nutrition : NUT_DEFAULT;
+    var T = function(k) { return nut[k] || NUT_DEFAULT[k]; };
+    var lbl = function(iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7); };
+    var tickStyle = { font: { size: 10, family: 'monospace' }, color: cv('--faint') };
+    var legend = { labels: { boxWidth: 10, font: { size: 10 } } };
+    var col = { protein_g: cv('--blue'), carbs_g: cv('--amber'), fat_g: cv('--green') };
+    var names = { protein_g: 'Proteína', carbs_g: 'Hidratos', fat_g: 'Gordura' };
+    var num = function(v) { return v == null ? null : Math.round(v); };
+
+    // últimos 14 dias de calendário até ao último dia com dados
+    var last = days[days.length - 1].date, dl = [];
+    for (var i = 13; i >= 0; i--) dl.push(isoAddDays(last, -i));
+    // semanas: média diária (só dias com dados), últimas 8
+    var wmap = {};
+    days.forEach(function(d) {
+      var m = mondayOf(d.date), w = wmap[m] || (wmap[m] = { n: 0, kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
+      w.n++;
+      ['kcal', 'protein_g', 'carbs_g', 'fat_g'].forEach(function(k) { w[k] += d.total[k] || 0; });
+    });
+    var wl = Object.keys(wmap).sort().slice(-8);
+    var wv = function(k) { return wl.map(function(m) { return Math.round(wmap[m][k] / wmap[m].n); }); };
+
+    var kcalChart = function(id, labels, data, kind) {
+      var line = function(label, v) {
+        return { type: 'line', label: label, data: labels.map(function() { return v; }), borderColor: cv('--faint'),
+          borderDash: [4, 4], borderWidth: 1.5, pointRadius: 0, fill: false };
+      };
+      charts[kind] = new Chart(document.getElementById(id), {
+        type: 'bar',
+        data: { labels: labels, datasets: [
+          { label: 'kcal', data: data, backgroundColor: cv('--blue'), borderRadius: 4 },
+          line('meta min', T('kcal')[0]), line('meta máx', T('kcal')[1])] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+          scales: { x: { ticks: Object.assign({ maxTicksLimit: 7 }, tickStyle), grid: { display: false } }, y: { ticks: tickStyle } } }
+      });
+    };
+    var gramsChart = function(id, labels, series, kind) {
+      charts[kind] = new Chart(document.getElementById(id), {
+        type: 'bar',
+        data: { labels: labels, datasets: ['protein_g', 'carbs_g', 'fat_g'].map(function(k) {
+          return { label: names[k], data: series(k), backgroundColor: col[k], borderRadius: 2 };
+        }) },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: legend },
+          scales: { x: { stacked: true, ticks: Object.assign({ maxTicksLimit: 7 }, tickStyle), grid: { display: false } },
+            y: { stacked: true, beginAtZero: true, ticks: tickStyle } } }
+      });
+    };
+    kcalChart('mac-d-kcal', dl.map(lbl), dl.map(function(d) { return byDate[d] ? num(byDate[d].kcal) : null; }), 'mdk');
+    gramsChart('mac-d-g', dl.map(lbl), function(k) { return dl.map(function(d) { return byDate[d] ? num(byDate[d][k]) : null; }); }, 'mdg');
+    kcalChart('mac-w-kcal', wl.map(lbl), wv('kcal'), 'mwk');
+    gramsChart('mac-w-g', wl.map(lbl), wv, 'mwg');
+    document.getElementById('mac-target').textContent =
+      'Meta/dia (linhas tracejadas = kcal ' + rangeTxt(T('kcal')) + '): P ' + rangeTxt(T('protein_g'), ' g') +
+      ' · H ' + rangeTxt(T('carbs_g'), ' g') + ' · G ' + rangeTxt(T('fat_g'), ' g') +
+      '. Semanas = média dos dias com registo (início da semana na etiqueta).';
   }
   function renderBodyCard() {
     var sum = document.getElementById('body-sum'), wrap = document.getElementById('body-chart-wrap');
@@ -1694,9 +1811,10 @@
     renderWorkoutsCard();
     renderBalanceCard();
     renderNutritionAI();
+    renderMacrosCard();
   }
-  function refreshInsights() {
-    var msg = document.getElementById('ai-msg'), btn = document.getElementById('ai-refresh');
+  function refreshInsights(btnId, msgId) {
+    var msg = document.getElementById(msgId || 'ai-msg'), btn = document.getElementById(btnId || 'ai-refresh');
     var show = function(t) { msg.style.display = ''; msg.textContent = t; };
     if (DEMO) { show('Modo demonstração — nada é enviado.'); return; }
     var token = getToken();
