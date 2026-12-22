@@ -517,7 +517,7 @@ def call_claude(api_key, system, user):
 
 
 PROFILE = {"sexo": "masculino", "idade": 36, "altura_cm": 168,
-           "objetivo": "recomposição corporal (perder gordura e ganhar músculo)"}
+           "objetivo": "recomposição corporal (perder gordura e ganhar músculo): chegar a 19% de gordura, mantendo cerca de 72 kg"}
 
 
 def build_insights(env, dry_run=False):

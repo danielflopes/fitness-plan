@@ -46,7 +46,7 @@ Por cima de tudo há um cabeçalho fixo com o título, o perfil (`Male · 35 · 
 
 | Ícone | Meta | Descrição | Atual | Seta | Alvo |
 |---|---|---|---|---|---|
-| 🔥 | Body Fat | Lose fat through recomp — slight deficit + high protein | ~21% | ↓ | 18–19% |
+| 🔥 | Body Fat | Lose fat through recomp — slight deficit + high protein | ~21% | ↓ | 19% |
 | 💪 | Muscle Mass | Build lean mass with progressive overload on the 4-day split | ~56kg LBM | ↑ | +2kg LBM |
 | ⚖️ | Scale Weight | Maintain — recomp means fat out, muscle in | 72kg | → | ~72kg |
 | 🏃 | Return to Running | Gradual return via Achilles protocol | Paused | → | 20min pain-free |

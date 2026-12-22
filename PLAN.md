@@ -32,11 +32,11 @@ Run **4km pain-free × 2/week**. Earliest realistic target: **week 9 (early-mid 
 
 ### Secondary (recomp)
 
-- BF toward **18–19% Withings** (from current 21.87% → drop ~3 points).
+- BF toward **19% Withings** (from current 21.87% → drop ~2.9 points).
 - LBM **+1–2kg** over 12 weeks (currently *losing* muscle — fix protein first).
 - Scale weight roughly stable around 71–72kg.
 
-**Current pace:** -0.49% BF / 30 days. At that rate, 18–19% lands around month 5–6. To hit closer to the 12-week mark, the deficit needs to bias fat over muscle — which means protein consistency at 140g, not deeper calorie cuts.
+**Current pace:** -0.49% BF / 30 days. At that rate, 19% lands around month 5–6. To hit closer to the 12-week mark, the deficit needs to bias fat over muscle — which means protein consistency at 140g, not deeper calorie cuts.
 
 ### Phase 3+ (deferred)
 Once Achilles cleared: reintroduce explosive work (vertical jump pairing on Day B, broad jump pairing on RDL, box jumps from 30cm).
