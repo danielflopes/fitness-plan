@@ -1551,6 +1551,7 @@
     if (!wrap || !note) return;
     var n = insights && insights.nutrition;
     if (!n || !n.kcal) { note.style.display = 'none'; return; }
+    var ff = insights.food_feedback;
     var prev = insights.previous_nutrition || {};
     var rows = [['Calories', 'kcal', 'kcal/day', ''], ['Protein', 'protein_g', '~2g/kg BW', 'g'],
                 ['Carbs', 'carbs_g', 'Around training', 'g'], ['Fats', 'fat_g', 'Quality sources', 'g']];
@@ -1564,7 +1565,10 @@
     }).join('');
     note.style.display = '';
     note.innerHTML = '<div class="ai-meta">Ajustado pela IA em ' + escHtml(fmtDM(insights.generated_at)) + '</div>' +
-      (n.why ? '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px">' + escHtml(n.why) + '</div>' : '');
+      (n.why ? '<div style="font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px">' + escHtml(n.why) + '</div>' : '') +
+      (ff && (ff.improve || ff.good) ? '<div style="font-size:13px;line-height:1.5;margin-top:10px">' +
+        (ff.good ? '<div>✅ ' + escHtml(ff.good) + '</div>' : '') +
+        (ff.improve ? '<div>⚠️ ' + escHtml(ff.improve) + '</div>' : '') + '</div>' : '');
   }
   function renderBodyCard() {
     var sum = document.getElementById('body-sum'), wrap = document.getElementById('body-chart-wrap');
