@@ -1852,7 +1852,9 @@
     chart.$nutDays = days;
     charts.nut = chart;
   }
-  // Semana Seg–Dom mais recente com gasto do Withings e pelo menos 4 dias de comida registados
+  // Semana Seg–Dom mais recente com gasto do Withings e pelo menos 3 dias completos.
+  // Dia completo = 3 ou mais refeições registadas; só esses entram na média do que se comeu.
+  var NUT_FULL_DAY_MEALS = 3;
   function nutEnergyWeek() {
     var weeks = ((insights && insights.energy && insights.energy.weeks) || []).filter(function(w) {
       return w && w.week_start && w.avg_total_kcal_day;
@@ -1861,9 +1863,9 @@
       var kcals = [];
       for (var j = 0; j < 7; j++) {
         var d = nutDays[isoAddDays(weeks[i].week_start, j)];
-        if (d) kcals.push(Number(d.total.kcal) || 0);
+        if (d && d.meals.length >= NUT_FULL_DAY_MEALS) kcals.push(Number(d.total.kcal) || 0);
       }
-      if (kcals.length >= 4) return { start: weeks[i].week_start, burned: nutRound(weeks[i].avg_total_kcal_day), kcals: kcals };
+      if (kcals.length >= 3) return { start: weeks[i].week_start, burned: nutRound(weeks[i].avg_total_kcal_day), kcals: kcals };
     }
     return null;
   }
@@ -1889,18 +1891,17 @@
       var eaten = Math.round(w.kcals.reduce(function(a, v) { return a + v; }, 0) / w.kcals.length);
       var deficit = w.burned - eaten, name = deficit < 0 ? 'Excedente' : 'Défice';
       var span = nutSpanTxt(w.start, isoAddDays(w.start, 6));
-      var incomplete = w.kcals.length < 7 || w.kcals.some(function(v) { return v < 1000; });
-      var msg = incomplete ? (deficit < 0 ? 'Pode faltar comida no registo, por isso o excedente pode ser maior do que parece.' :
-          'Pode faltar comida no registo, por isso o défice pode parecer maior do que é.') :
+      var msg = deficit < 0 ? 'Comeste mais do que gastaste.' :
         deficit > 500 ? 'Défice grande: arriscas perder músculo.' :
         deficit < 200 ? 'Défice pequeno: a perda de gordura vai ser lenta.' : 'Bom défice para perder gordura sem perder músculo.';
       var row = function(l, v) { return '<div class="nc-row"><span>' + l + '</span><strong>' + v + ' kcal/dia</strong></div>'; };
-      html = '<div class="nc-sub">Semana de ' + escHtml(span) + ' · ' + w.kcals.length + ' de 7 dias registados</div>' +
+      html = '<div class="nc-sub">Semana de ' + escHtml(span) + ' · ' + w.kcals.length + ' de 7 dias completos</div>' +
+        '<div class="nc-sub">Só contam dias com ' + NUT_FULL_DAY_MEALS + ' ou mais refeições.</div>' +
         row('Comeste (média)', eaten) + row('Gastaste (média)', w.burned) + row(name, Math.abs(deficit)) +
-        '<div class="nc-msg' + (!incomplete && deficit >= 200 && deficit <= 500 ? ' ok' : '') + '">' + msg + '</div>';
-      sum.textContent = incomplete ? 'Registo incompleto · ' + span : name + ' de ' + Math.abs(deficit) + ' kcal/dia · ' + span;
+        '<div class="nc-msg' + (deficit >= 200 && deficit <= 500 ? ' ok' : '') + '">' + msg + '</div>';
+      sum.textContent = name + ' de ' + Math.abs(deficit) + ' kcal/dia · ' + span;
     } else {
-      html = '<div class="nc-empty">Ainda não há dias suficientes registados para comparar.</div>';
+      html = '<div class="nc-empty">Ainda não há dias completos suficientes para comparar (mínimo 3 numa semana).</div>';
       sum.textContent = weight;
     }
     body.innerHTML = html + (weight ? '<div class="nc-weight">' + escHtml(weight) + '</div>' : '');
