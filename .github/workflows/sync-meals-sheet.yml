@@ -2,7 +2,8 @@ name: Sync Meals From Sheet
 
 on:
   schedule:
-    - cron: '30 21 * * *'  # diário 21:30 UTC
+    # diário 04:00 UTC (madrugada em Lisboa), já com o jantar do dia anterior registado
+    - cron: '0 4 * * *'
   workflow_dispatch: {}
 
 permissions:
@@ -16,7 +17,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # Lê a Google Sheet (refeições+macros), junta com data/meals-log.json e escreve só meals.json no gist
+      # Lê a Google Sheet (separador antigo + Registo), junta com data/meals-log.json e escreve só meals.json no gist
       - name: Sync sheet to gist
         env:
           GIST_TOKEN: ${{ secrets.BOT_TOKEN }}

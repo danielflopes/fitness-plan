@@ -475,14 +475,20 @@ def parse_food_feedback(text):
     return out if any(out[k] for k in out) else None
 
 
-def recent_meals(meals, days=14):
-    """Compact meals.json (weeks/days) to the last `days` days with meals."""
+def recent_meals(meals, days=14, today=None):
+    """Compact meals.json (weeks/days) to the last `days` logged days before today."""
+    today = (today or datetime.now(timezone.utc).date()).isoformat()
     rows = []
     for w in (meals or {}).get("weeks", []) if isinstance(meals, dict) else []:
         for d in w.get("days", []) or []:
-            if isinstance(d, dict) and (d.get("meals") or d.get("total")):
+            if not isinstance(d, dict) or (d.get("date") or "") >= today:  # hoje ainda está incompleto
+                continue
+            # linhas “Sem registo…” a zeros não são refeições
+            eaten = [m for m in d.get("meals") or [] if isinstance(m, dict)
+                     and not (str(m.get("desc") or "").lower().startswith("sem regist") and not m.get("kcal"))]
+            if eaten or (d.get("total") or {}).get("kcal"):
                 rows.append({"data": d.get("date"), "total": d.get("total"),
-                             "refeicoes": [m.get("desc") for m in d.get("meals") or [] if isinstance(m, dict)]})
+                             "refeicoes": [m.get("desc") for m in eaten]})
     rows.sort(key=lambda r: r["data"] or "")
     return rows[-days:]
 
