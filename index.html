@@ -718,6 +718,8 @@
         <div class="nd-bars" id="nd-bars"></div>
       </div>
       <div class="nd-status" id="nd-status"></div>
+      <button type="button" class="ai-btn" id="nd-refresh" onclick="refreshMeals()" style="display:block;margin:14px auto 0">Atualizar refeições</button>
+      <div class="ai-meta" id="nd-refresh-msg" style="display:none;text-align:center;margin-top:8px"></div>
     </div>
 
     <div class="card" id="nm-card" hidden>
@@ -1631,6 +1633,44 @@
     if (f.truncated && f.raw_url) {
       fetch(f.raw_url).then(function(r) { return r.text(); }).then(apply).catch(function() {});
     } else apply(f.content || '');
+  }
+  var mealsRaw = null;
+  function refreshMeals() {
+    var msg = document.getElementById('nd-refresh-msg'), btn = document.getElementById('nd-refresh');
+    var show = function(t) { msg.style.display = ''; msg.textContent = t; };
+    if (DEMO) { show('Modo demonstração — nada é enviado.'); return; }
+    var token = getToken();
+    if (!token) { show('Falta o token do GitHub.'); return; }
+    btn.disabled = true;
+    var before = null;
+    var gistGet = function() {
+      return fetch('https://api.github.com/gists/' + GIST_ID, { headers: { Authorization: 'token ' + token } })
+        .then(function(r) { return r.json(); });
+    };
+    var mealsTxt = function(d) { var f = d && d.files && d.files['meals.json']; return f ? (f.content || '') + (f.updated_at || '') + (d.updated_at || '') : ''; };
+    gistGet().then(function(d) { before = mealsTxt(d); }).catch(function() {}).then(function() {
+      return fetch('https://api.github.com/repos/danielflopes/fitness-plan/actions/workflows/sync-meals-sheet.yml/dispatches', {
+        method: 'POST',
+        headers: { Authorization: 'token ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main' })
+      });
+    }).then(function(r) {
+      if (r.status !== 204) {
+        show(r.status === 403 || r.status === 404 ? 'O teu token não tem permissão para Actions' : 'Não deu para atualizar (erro ' + r.status + ').');
+        btn.disabled = false; return;
+      }
+      show('A ir buscar à Sheet… ~1 min');
+      var tries = 0;
+      var poll = function() {
+        tries++;
+        gistGet().then(function(d) {
+          if (before !== null && mealsTxt(d) !== before) { readMeals(d); show('Atualizado ✓'); btn.disabled = false; return; }
+          if (tries >= 12) { show('Sem novidades na Sheet.'); btn.disabled = false; return; }
+          setTimeout(poll, 10000);
+        }).catch(function() { show('Sem ligação. Tenta outra vez.'); btn.disabled = false; });
+      };
+      setTimeout(poll, 20000);
+    }).catch(function() { show('Sem ligação. Tenta outra vez.'); btn.disabled = false; });
   }
   function readInsights(data) {
     readMeals(data);
