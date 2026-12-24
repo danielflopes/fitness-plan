@@ -1966,10 +1966,24 @@
     body.innerHTML = html + (weight ? '<div class="nc-weight">' + escHtml(weight) + '</div>' : '');
     sum.style.display = sum.textContent ? 'block' : 'none';
   }
+  // Dicas escolhidas pelo utilizador: aparecem sempre (as da IA mudam todas as semanas)
+  var NUT_FIXED_TIPS = [
+    'Come menos bolachas e cereais. Troca por fruta, frutos secos ou aveia.',
+    'Come mais peixe gordo (salmão) e mais legumes.'
+  ];
   function renderNutritionAI() {
     var el = document.getElementById('nut-ai');
     var n = insights && insights.nutrition;
-    if (!n || !n.kcal) { el.innerHTML = '<div class="nc-empty">Ainda não há análise.</div>'; return; }
+    var lines = function(icon, many, one) {
+      var v = many && many.length ? many : (one ? [one] : []);
+      return v.map(function(x) { return '<div>' + icon + ' ' + escHtml(x) + '</div>'; }).join('');
+    };
+    var fixed = lines('⚠️', NUT_FIXED_TIPS);
+    if (!n || !n.kcal) {
+      el.innerHTML = '<div class="nc-empty">Ainda não há análise.</div>' +
+        '<div style="font-size:13px;line-height:1.5;margin-top:10px">' + fixed + '</div>';
+      return;
+    }
     var ff = insights.food_feedback || {};
     var prev = insights.previous_nutrition || {};
     var changed = [['kcal', 'Calorias', ' kcal'], ['protein_g', 'Proteína', ' g'], ['carbs_g', 'Hidratos', ' g'], ['fat_g', 'Gordura', ' g']]
@@ -1978,11 +1992,7 @@
         return '<div class="nc-row"><span>' + r[1] + '</span><span><strong>' + escHtml(rangeTxt(n[r[0]], r[2])) +
           '</strong><span class="ai-old">' + escHtml(rangeTxt(prev[r[0]], r[2])) + '</span></span></div>';
       }).join('');
-    var lines = function(icon, many, one) {
-      var v = many && many.length ? many : (one ? [one] : []);
-      return v.map(function(x) { return '<div>' + icon + ' ' + escHtml(x) + '</div>'; }).join('');
-    };
-    var tips = lines('✅', ff.positives, ff.good) + lines('⚠️', ff.to_improve, ff.improve) + lines('💡', ff.extra);
+    var tips = lines('✅', ff.positives, ff.good) + fixed + lines('⚠️', ff.to_improve, ff.improve) + lines('💡', ff.extra);
     el.innerHTML = '<div class="ai-meta">Ajustado pela IA em ' + escHtml(fmtDM(insights.generated_at)) + '</div>' +
       (n.why ? '<div class="nc-empty" style="margin-top:4px">' + escHtml(n.why) + '</div>' : '') +
       (changed ? '<div style="margin-top:8px">' + changed + '</div>' : '') +
