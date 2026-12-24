@@ -1,0 +1,16 @@
+name: Fix record 24-12
+on:
+  push:
+    branches: [claude/project-thread-efnwyd]
+    paths: [scripts/fix_record_1224.py]
+permissions:
+  contents: read
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GIST_TOKEN: ${{ secrets.BOT_TOKEN }}
+          GIST_ID: 05158301a296e8d08403c8f70c2df299
+        run: python3 scripts/fix_record_1224.py
