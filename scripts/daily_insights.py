@@ -63,6 +63,8 @@ SYSTEM_PROMPT = (
     "consistência, boas escolhas); to_improve = até 4 frases curtas com pontos a melhorar (ex.: dias fora da meta de kcal, "
     "proteína baixa, gordura alta, falta de vegetais/fibra). Cita números só se vierem nos dados; senão listas vazias. "
     "extra é uma lista de 0 a 3 frases curtas com outros pontos realmente úteis sobre a comida (só se forem relevantes; senão []). "
+    "No food_feedback respeita perfil.alimentacao: nunca sugiras alimentos de que ele não gosta e não repitas "
+    "as dicas fixas em improve nem em to_improve. "
     "Usa as calorias gastas (campos energia e treinos) para definir as metas de nutrição de modo a que o défice "
     "diário fique entre 200 e 500 kcal (recomposição corporal); se esses dados não existirem, mantém a abordagem atual."
 )
@@ -517,7 +519,9 @@ def call_claude(api_key, system, user):
 
 
 PROFILE = {"sexo": "masculino", "idade": 36, "altura_cm": 168,
-           "objetivo": "recomposição corporal (perder gordura e ganhar músculo): chegar a 19% de gordura, mantendo cerca de 72 kg"}
+           "objetivo": "recomposição corporal (perder gordura e ganhar músculo): chegar a 19% de gordura, mantendo cerca de 72 kg",
+           "alimentacao": "não gosta de sardinha; já tem na app estas dicas fixas: menos bolachas e cereais "
+                          "(trocar por fruta, frutos secos ou aveia) e mais salmão e legumes"}
 
 
 def build_insights(env, dry_run=False):
