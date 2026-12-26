@@ -883,6 +883,7 @@
     'benchpress': 'Barbell_Bench_Press_-_Medium_Grip/0.jpg',
     'calfraises': 'Standing_Calf_Raises/0.jpg',
     'twistedlegraise': 'Scissor_Kick/0.jpg',
+    'hangingobliquekneeraise': 'Scissor_Kick/0.jpg',
     'barbellbicepcurl': 'Barbell_Curl/0.jpg',
     'skullcrushers': 'EZ-Bar_Skullcrusher/0.jpg'
   };
@@ -2404,11 +2405,11 @@
     }
     d.custom = (d.custom || []).filter(function(ex) {
       var n = norm(ex.name);
-      // "Cross leg raises" / "Scissor Kicks" = o mesmo exercício: Twisted Leg Raise
-      if (n.indexOf('crossleg') !== -1 || n.indexOf('scissorkick') === 0 || n === 'twistedlegraise') {
+      // "Cross leg raises" / "Scissor Kicks" / "Twisted Leg Raise" = o mesmo exercício: Hanging Oblique Knee Raise
+      if (n.indexOf('crossleg') !== -1 || n.indexOf('scissorkick') === 0 || n === 'twistedlegraise' || n === 'hangingobliquekneeraise') {
         twisted.push(ex);
-        if (ex.name !== 'Twisted Leg Raise' || ex.mg !== 'Core') {
-          ex.name = 'Twisted Leg Raise'; ex.tag = 'Core'; ex.tagColor = 'tb'; ex.mg = 'Core';
+        if (ex.name !== 'Hanging Oblique Knee Raise' || ex.mg !== 'Core') {
+          ex.name = 'Hanging Oblique Knee Raise'; ex.notes = 'Pendurado na barra; sobe os joelhos para o lado esquerdo e para o direito, alternadamente.'; ex.tag = 'Core'; ex.tagColor = 'tb'; ex.mg = 'Core';
           changed = true;
         }
       }
@@ -2444,8 +2445,8 @@
       });
     }
     if (!twisted.length && !d.seedScissor) {
-      d.custom.push({ day: 'D', key: 'custom-scissor', name: 'Twisted Leg Raise', tag: 'Core', tagColor: 'tb',
-        notes: 'Deitado, pernas esticadas e baixas; cruza-as alternadamente sem arquear as costas.', mg: 'Core' });
+      d.custom.push({ day: 'D', key: 'custom-scissor', name: 'Hanging Oblique Knee Raise', tag: 'Core', tagColor: 'tb',
+        notes: 'Pendurado na barra; sobe os joelhos para o lado esquerdo e para o direito, alternadamente.', mg: 'Core' });
       changed = true;
     }
     if (!d.seedScissor) { d.seedScissor = true; changed = true; }
