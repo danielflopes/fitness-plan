@@ -4641,7 +4641,7 @@
         else if (a === 'r-') stepRow(key, 'r', -1);
         else if (a === 'r+') stepRow(key, 'r', 1);
         else if (a === 'go') registerA(key);
-        else if (a === 'next') nextA(key);
+        else if (a === 'next') { registerA(key); nextA(key); }
         later(); return;
       }
       if (a === 'w-') changeW(key, -stepOf(key));
