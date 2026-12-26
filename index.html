@@ -71,6 +71,8 @@
   body { font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(70% 38% at 12% -4%, var(--amb1), transparent 72%), radial-gradient(60% 36% at 104% 24%, var(--amb2), transparent 72%); }
   .header { position: sticky; top: 0; z-index: 100; background: var(--glass-hdr); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); padding: max(12px, env(safe-area-inset-top)) 16px 12px; margin-bottom: 6px; }
+  .header { transition: transform .25s ease; will-change: transform; }
+  .header.hdr-hide { transform: translateY(-100%); }
   .header-top { display: flex; align-items: center; gap: 12px; max-width: 720px; margin: 0 auto; }
   .header-title { flex: 1; min-width: 0; }
   .header h1 { font-size: 22px; font-weight: 800; letter-spacing: -.03em; line-height: 1.2; }
@@ -4042,10 +4044,29 @@
     p.querySelector('.set-total b').textContent = fmtVol(total);
   }
 
+  var hdrLock = 0;
+  function hideHeader() {
+    var hd = document.querySelector('.header');
+    if (hd) hd.classList.add('hdr-hide');
+    hdrLock = Date.now() + 900;
+  }
+  (function() {
+    var last = window.pageYOffset;
+    window.addEventListener('scroll', function() {
+      var y = window.pageYOffset, hd = document.querySelector('.header');
+      if (!hd) return;
+      if (y < 10) { hd.classList.remove('hdr-hide'); last = y; return; }
+      if (Date.now() < hdrLock) { last = y; return; }
+      if (Math.abs(y - last) < 6) return;
+      hd.classList.toggle('hdr-hide', y > last);
+      last = y;
+    }, { passive: true });
+  })();
   function toggleSets(key) {
     var p = document.getElementById('sp-' + key);
     if (!p) return;
     var open = p.classList.toggle('open');
+    if (open) hideHeader();
     if (open) ensurePanel(key);
     var caret = p.closest('.ex').querySelector('.ex-caret');
     if (caret) caret.textContent = open ? '▾' : '▸';
@@ -4455,9 +4476,9 @@
     for (var j = 0; j < trs.length; j++) if (!isTouched(trs[j])) { idx = j; break; }
     aSel[tk] = idx >= 0 ? idx : trs.length - 1;
     refreshAll();
+    hideHeader();
     setTimeout(function() {
-      var hd = document.querySelector('.header');
-      var hb = hd ? hd.getBoundingClientRect().bottom : 0;
+      var hb = 0;
       window.scrollTo({ top: Math.max(0, target.getBoundingClientRect().top + window.pageYOffset - hb), behavior: 'smooth' });
     }, 150);
   }
