@@ -1661,10 +1661,10 @@
     {
       "day": "D",
       "key": "custom-scissor",
-      "name": "Twisted Leg Raise",
+      "name": "Hanging Oblique Knee Raise",
       "tag": "Core",
       "tagColor": "tb",
-      "notes": "Deitado, pernas esticadas e baixas; cruza-as alternadamente sem arquear as costas.",
+      "notes": "Pendurado na barra; sobe os joelhos para o lado esquerdo e para o direito, alternadamente.",
       "mg": "Core"
     }
   ],
@@ -1966,7 +1966,7 @@
   "m-wC-dip": "1",
   "w-wB-lp": "110",
   "w-wB-sd": "24",
-  "m-custom-1791566829233": "2",
+  "m-custom-1791566829233": "1",
   "sel-custom-1791566829233": "1",
   "sessions": [
     {
