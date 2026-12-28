@@ -3062,6 +3062,19 @@
       return ks.length ? Math.round(ks.reduce(function(t, k) { return t + (Number(nd[k].total.kcal) || 0); }, 0) / ks.length) : 0;
     };
     var eatA = eatAvg(d30, today), eatB = eatAvg(d60, d30);
+    // Défice médio como na Nutrição: gasto total (Withings) − comido, semanas com 3+ dias completos.
+    var defs = [];
+    ((insights && insights.energy && insights.energy.weeks) || []).forEach(function(w) {
+      if (!w || !w.week_start || !w.avg_total_kcal_day) return;
+      var ks = [];
+      for (var j = 0; j < 7; j++) {
+        var iso = isoAddDays(w.week_start, j);
+        if (nd[iso] && nd[iso].meals.length >= NUT_FULL_DAY_MEALS) ks.push(Number(nd[iso].total.kcal) || 0);
+      }
+      if (ks.length >= 3) defs.push(Math.round(w.avg_total_kcal_day) - ks.reduce(function(t, v) { return t + v; }, 0) / ks.length);
+    });
+    var defN = defs.length;
+    var defV = defN ? Math.round(defs.reduce(function(t, v) { return t + v; }, 0) / defN) : null;
     var minA = Math.round(minSum(d30, today) / 30), minB = Math.round(minSum(d60, d30) / 30);
     var cntA = a.length, cntB = b.length, cntLbl = 'treinos';
     var wkOn = wkAllOn();
@@ -3089,7 +3102,9 @@
       '<div class="pr-cell"><div class="pr-v">' + kcA + '</div><div class="pr-l">kcal/dia (Withings)</div>' +
         deltaPct(kcA, kcB, ' vs 30d') + '</div>' +
       '<div class="pr-cell"><div class="pr-v">' + (eatA || '—') + '</div><div class="pr-l">kcal comidas/dia</div>' +
-        (eatA && eatB ? deltaPct(eatA, eatB, ' vs 30d') : '<div class="pr-d pr-flat">dias completos</div>') + '</div>';
+        (eatA && eatB ? deltaPct(eatA, eatB, ' vs 30d') : '<div class="pr-d pr-flat">dias completos</div>') + '</div>' +
+      '<div class="pr-cell"><div class="pr-v">' + (defV === null ? '—' : (defV < 0 ? '+' : '') + Math.abs(defV)) + '</div><div class="pr-l">' + (defV !== null && defV < 0 ? 'excedente' : 'défice') + ' médio kcal/dia</div>' +
+        '<div class="pr-d pr-flat">' + (defV === null ? 'poucos dias completos' : defN + ' sem. · gasto − comido') + '</div></div>';
     box.style.gridTemplateColumns = 'repeat(2,1fr)';
   }
 
