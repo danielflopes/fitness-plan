@@ -719,6 +719,19 @@
 
   <!-- NUTRITION -->
   <div id="nutrition" class="sec">
+    <div class="card nc-card" id="na-card">
+      <button type="button" class="nc-toggle" aria-expanded="false" aria-controls="na-body" onclick="nutToggle(this)">
+        <span class="nm-main"><h2>Dicas da IA</h2></span><span class="nc-chev" aria-hidden="true">›</span>
+      </button>
+      <div class="nc-body" id="na-body" hidden>
+        <div id="nut-ai"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px">
+          <button class="ai-btn" id="nut-refresh" type="button" onclick="refreshInsights('nut-refresh','nut-msg')">Atualizar análise</button>
+        </div>
+        <div class="ai-msg" id="nut-msg" style="display:none"></div>
+      </div>
+    </div>
+
     <div class="card" id="nd-card">
       <div class="nd-nav">
         <button type="button" class="nd-arrow" id="nd-prev" aria-label="Dia anterior" onclick="nutStep(-1)" disabled>‹</button>
@@ -766,18 +779,6 @@
       <div class="nc-body" id="ne-body" hidden></div>
     </div>
 
-    <div class="card nc-card" id="na-card">
-      <button type="button" class="nc-toggle" aria-expanded="false" aria-controls="na-body" onclick="nutToggle(this)">
-        <span class="nm-main"><h2>Dicas da IA</h2></span><span class="nc-chev" aria-hidden="true">›</span>
-      </button>
-      <div class="nc-body" id="na-body" hidden>
-        <div id="nut-ai"></div>
-        <div style="display:flex;justify-content:flex-end;margin-top:12px">
-          <button class="ai-btn" id="nut-refresh" type="button" onclick="refreshInsights('nut-refresh','nut-msg')">Atualizar análise</button>
-        </div>
-        <div class="ai-msg" id="nut-msg" style="display:none"></div>
-      </div>
-    </div>
   </div>
 
   <!-- PROGRESS -->
@@ -1998,17 +1999,9 @@
       return;
     }
     var ff = insights.food_feedback || {};
-    var prev = insights.previous_nutrition || {};
-    var changed = [['kcal', 'Calorias', ' kcal'], ['protein_g', 'Proteína', ' g'], ['carbs_g', 'Hidratos', ' g'], ['fat_g', 'Gordura', ' g']]
-      .filter(function(r) { return prev[r[0]] && rangeTxt(prev[r[0]]) !== rangeTxt(n[r[0]]); })
-      .map(function(r) {
-        return '<div class="nc-row"><span>' + r[1] + '</span><span><strong>' + escHtml(rangeTxt(n[r[0]], r[2])) +
-          '</strong><span class="ai-old">' + escHtml(rangeTxt(prev[r[0]], r[2])) + '</span></span></div>';
-      }).join('');
-    var tips = lines('✅', ff.positives, ff.good) + fixed + lines('⚠️', ff.to_improve, ff.improve) + lines('💡', ff.extra);
+    var first = function(v, one) { v = v && v.length ? v : (one ? [one] : []); return v.slice(0, 1); };
+    var tips = lines('✅', first(ff.positives, ff.good)) + fixed + lines('⚠️', first(ff.to_improve, ff.improve));
     el.innerHTML = '<div class="ai-meta">Ajustado pela IA em ' + escHtml(fmtDM(insights.generated_at)) + '</div>' +
-      (n.why ? '<div class="nc-empty" style="margin-top:4px">' + escHtml(n.why) + '</div>' : '') +
-      (changed ? '<div style="margin-top:8px">' + changed + '</div>' : '') +
       (tips ? '<div style="font-size:13px;line-height:1.5;margin-top:10px">' + tips + '</div>' : '');
   }
   function renderNutrition() {
