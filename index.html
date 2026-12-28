@@ -4213,6 +4213,20 @@
     workoutDraft.start = new Date().toISOString();
     saveDraft();
     renderWorkoutBars();
+    openFirstExercise(day);
+  }
+
+  // Ao começar o treino: abre o primeiro exercício e centra-o no ecrã
+  function openFirstExercise(day) {
+    var c = document.getElementById('w' + day);
+    var first = c && c.querySelector('.ex');
+    if (!first) return;
+    var input = first.querySelector('.weight-input');
+    if (!input) return;
+    var key = input.id.replace('w-', '');
+    var p = document.getElementById('sp-' + key);
+    if (!p || !p.classList.contains('open')) toggleSets(key);
+    setTimeout(function() { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
   }
 
   function sessionMaxWeight(key, date) {
