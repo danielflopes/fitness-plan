@@ -2081,7 +2081,7 @@
     var list = document.getElementById('wk-list');
     if (!list) return;
     var wks = withingsWorkouts();
-    list.innerHTML = wks.length ? wks.map(function(w) {
+    list.innerHTML = wks.length ? wks.slice(0, 5).map(function(w) {
       return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid var(--border,#e3e6ef)">' +
         '<span><strong>' + escHtml(w.type) + '</strong> · ' + escHtml(fmtDM(w.date)) + '</span>' +
         '<span style="color:var(--muted)">' + (w.minutes || 0) + ' min · ' + (w.kcal || 0) + ' kcal' +
