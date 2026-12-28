@@ -3051,6 +3051,9 @@
     var volA = a.reduce(function(t, s) { return t + sessionKgVolume(s); }, 0);
     var volB = b.reduce(function(t, s) { return t + sessionKgVolume(s); }, 0);
     var prs = prsBetween(d30, today);
+    var allW = withingsWorkouts();
+    var minSum = function(from, to) { return allW.filter(function(w) { return w.date > from && w.date <= to; }).reduce(function(t, w) { return t + (w.minutes || 0); }, 0); };
+    var minA = Math.round(minSum(d30, today) / 30), minB = Math.round(minSum(d60, d30) / 30);
     var cntA = a.length, cntB = b.length, cntLbl = 'treinos';
     var wkOn = wkAllOn();
     var tg = document.getElementById('wk-all-toggle');
@@ -3071,7 +3074,10 @@
       '<div class="pr-cell"><div class="pr-v">' + (Math.round(volA / 100) / 10) + 't</div><div class="pr-l">volume</div>' +
         deltaPct(volA, volB, ' vs 30d') + '</div>' +
       '<div class="pr-cell" onclick="openPrModal()" style="cursor:pointer"><div class="pr-v">' + prs + '</div><div class="pr-l">recordes novos</div>' +
-        '<div class="pr-d pr-flat">ver lista ›</div></div>';
+        '<div class="pr-d pr-flat">ver lista ›</div></div>' +
+      '<div class="pr-cell"><div class="pr-v">' + minA + '</div><div class="pr-l">min/dia (Withings)</div>' +
+        deltaPct(minA, minB, ' vs 30d') + '</div>';
+    box.style.gridTemplateColumns = 'repeat(2,1fr)';
   }
 
   function deltaCount(cur, prev) {
