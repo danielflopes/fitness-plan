@@ -802,21 +802,10 @@
       <div class="pr-chart-wrap" id="body-chart-wrap" style="height:200px;margin-top:12px"><canvas id="body-chart"></canvas></div>
     </div>
 
-    <!-- Treinos (Withings) -->
-    <div class="card" id="wk-card">
-      <div class="stitle" id="wk-toggle" role="button" tabindex="0" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none" onclick="toggleWk()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleWk();}">
-        <span>Treinos (Withings)</span><span id="wk-arrow">▾</span>
-      </div>
-      <div id="wk-body">
-        <div class="pr-sum" id="wk-sum"></div>
-        <div class="pr-chart-wrap" id="wk-chart-wrap" style="height:160px;margin-top:12px"><canvas id="wk-chart"></canvas></div>
-        <div id="wk-list" style="margin-top:10px"></div>
-      </div>
-    </div>
-
     <!-- Resumo do mês -->
     <div class="card">
-      <div class="stitle">Resumo · <span id="pr-month-label">—</span></div>
+      <div class="stitle" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Resumo · <span id="pr-month-label">—</span></span>
+        <label style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;cursor:pointer;color:var(--muted)"><input type="checkbox" id="wk-all-toggle" onchange="setWkAll(this.checked)"> + Withings</label></div>
       <div class="pr-sum" id="pr-summary"></div>
     </div>
 
@@ -824,6 +813,14 @@
     <div class="card">
       <div class="stitle">Consistência · treinos por semana</div>
       <div class="pr-weeks" id="pr-weeks"></div>
+    </div>
+
+    <!-- Treinos registados (Withings) -->
+    <div class="card" id="wk-card">
+      <details id="wk-details">
+        <summary class="stitle" style="cursor:pointer;margin:0">Treinos registados (Withings)</summary>
+        <div id="wk-list" style="margin-top:10px"></div>
+      </details>
     </div>
 
     <!-- Volume por grupo muscular -->
@@ -2073,46 +2070,23 @@
           y1: { position: 'right', ticks: tickStyle, grid: { drawOnChartArea: false } } } }
     });
   }
+  // Treinos do Withings (caminhadas, corridas, etc.), do mais recente para o mais antigo.
+  function wkAllOn() { try { return localStorage.getItem('fp-wk-all') === '1'; } catch (e) { return false; } }
+  function withingsWorkouts() { return ((insights && insights.workouts) || []).filter(function(w) { return w && w.date; }); }
+  function setWkAll(on) {
+    try { localStorage.setItem('fp-wk-all', on ? '1' : '0'); } catch (e) {}
+    renderSummary(); renderWeeks();
+  }
   function renderWorkoutsCard() {
-    var sum = document.getElementById('wk-sum'), wrap = document.getElementById('wk-chart-wrap'),
-        list = document.getElementById('wk-list');
-    if (!sum) return;
-    var weeks = insights && insights.energy && insights.energy.weeks;
-    var wks = (insights && insights.workouts) || [];
-    var hasWeeks = weeks && weeks.some(function(w) { return w.workouts || w.avg_active_kcal_day; });
-    if (!hasWeeks && !wks.length) {
-      sum.style.gridTemplateColumns = '1fr';
-      sum.innerHTML = '<div style="font-size:12px;color:var(--muted)">Sem treinos do Withings ainda.</div>';
-      wrap.style.display = 'none'; list.innerHTML = '';
-      if (charts.wk) { charts.wk.destroy(); charts.wk = null; }
-      return;
-    }
-    sum.style.gridTemplateColumns = '';
-    var cur = (weeks && weeks[weeks.length - 1]) || {}, prev = (weeks && weeks[weeks.length - 2]) || {};
-    var defs = [['workouts', 'Treinos'], ['workout_minutes', 'Minutos'], ['workout_kcal', 'kcal']];
-    sum.innerHTML = defs.map(function(d) {
-      return '<div class="pr-cell"><div class="pr-v">' + (cur[d[0]] || 0) + '</div><div class="pr-l">' + d[1] +
-        ' · esta semana</div><div class="pr-d">semana passada: ' + (prev[d[0]] || 0) + '</div></div>';
-    }).join('');
-    if (hasWeeks && typeof Chart !== 'undefined') {
-      wrap.style.display = '';
-      var tickStyle = { font: { size: 10, family: 'monospace' }, color: cv('--faint') };
-      if (charts.wk) charts.wk.destroy();
-      charts.wk = new Chart(document.getElementById('wk-chart'), {
-        type: 'bar',
-        data: { labels: weeks.map(function(w) { return (w.week_start || '').slice(8, 10) + '/' + (w.week_start || '').slice(5, 7); }),
-          datasets: [{ label: 'Minutos de treino', data: weeks.map(function(w) { return w.workout_minutes || 0; }), backgroundColor: cv('--blue'), borderRadius: 4 }] },
-        options: { responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: { x: { ticks: tickStyle, grid: { display: false } }, y: { beginAtZero: true, ticks: tickStyle } } }
-      });
-    } else wrap.style.display = 'none';
-    list.innerHTML = wks.slice(0, 5).map(function(w) {
+    var list = document.getElementById('wk-list');
+    if (!list) return;
+    var wks = withingsWorkouts();
+    list.innerHTML = wks.length ? wks.map(function(w) {
       return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:5px 0;border-top:1px solid var(--border,#e3e6ef)">' +
         '<span><strong>' + escHtml(w.type) + '</strong> · ' + escHtml(fmtDM(w.date)) + '</span>' +
         '<span style="color:var(--muted)">' + (w.minutes || 0) + ' min · ' + (w.kcal || 0) + ' kcal' +
         (w.hr_avg ? ' · FC ' + w.hr_avg : '') + '</span></div>';
-    }).join('');
+    }).join('') : '<div style="font-size:12px;color:var(--muted)">Sem treinos do Withings ainda.</div>';
   }
   function renderHeader() {
     var body = ((insights && insights.body) || []).filter(function(r) { return r && r.date; })
@@ -3077,13 +3051,23 @@
     var volA = a.reduce(function(t, s) { return t + sessionKgVolume(s); }, 0);
     var volB = b.reduce(function(t, s) { return t + sessionKgVolume(s); }, 0);
     var prs = prsBetween(d30, today);
+    var cntA = a.length, cntB = b.length, cntLbl = 'treinos';
+    var wkOn = wkAllOn();
+    var tg = document.getElementById('wk-all-toggle');
+    if (tg) tg.checked = wkOn;
+    if (wkOn) {
+      var ww = withingsWorkouts();
+      cntA += ww.filter(function(w) { return w.date > d30 && w.date <= today; }).length;
+      cntB += ww.filter(function(w) { return w.date > d60 && w.date <= d30; }).length;
+      cntLbl = 'treinos (todos)';
+    }
 
     var lbl = document.getElementById('pr-month-label');
     if (lbl) lbl.textContent = 'últimos 30 dias';
 
     box.innerHTML =
-      '<div class="pr-cell"><div class="pr-v">' + a.length + '</div><div class="pr-l">treinos</div>' +
-        deltaCount(a.length, b.length) + '</div>' +
+      '<div class="pr-cell"><div class="pr-v">' + cntA + '</div><div class="pr-l">' + cntLbl + '</div>' +
+        deltaCount(cntA, cntB) + '</div>' +
       '<div class="pr-cell"><div class="pr-v">' + (Math.round(volA / 100) / 10) + 't</div><div class="pr-l">volume</div>' +
         deltaPct(volA, volB, ' vs 30d') + '</div>' +
       '<div class="pr-cell" onclick="openPrModal()" style="cursor:pointer"><div class="pr-v">' + prs + '</div><div class="pr-l">recordes novos</div>' +
@@ -3112,6 +3096,10 @@
     var counts = {};
     (gistData.sessions || []).forEach(function(s) {
       var w = weekStart(s.date);
+      counts[w] = (counts[w] || 0) + 1;
+    });
+    if (wkAllOn()) withingsWorkouts().forEach(function(x) {
+      var w = weekStart(x.date);
       counts[w] = (counts[w] || 0) + 1;
     });
     var max = Math.max(1, Math.max.apply(null, weeks.map(function(w) { return counts[w] || 0; })));
@@ -4722,16 +4710,6 @@
   <img id="ex-modal-img" src="" style="max-width:100%;max-height:80vh;border-radius:12px;object-fit:contain" alt="">
 </div>
 <script>
-function toggleWk(open){
-  var b=document.getElementById('wk-body'),a=document.getElementById('wk-arrow'),t=document.getElementById('wk-toggle');
-  if(!b)return;
-  var show=(typeof open==='boolean')?open:b.style.display==='none';
-  b.style.display=show?'':'none';a.textContent=show?'▾':'▸';
-  t.setAttribute('aria-expanded',show);
-  try{localStorage.setItem('wk-open',show?'1':'0');}catch(e){}
-  if(show&&typeof charts!=='undefined'&&charts.wk)setTimeout(function(){charts.wk.resize();},0);
-}
-var _wo=false;try{_wo=localStorage.getItem('wk-open')==='1';}catch(e){}
-toggleWk(_wo);
+
 </script>
 </body></html>

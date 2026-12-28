@@ -21,7 +21,7 @@ TOKEN_URL = "https://wbsapi.withings.net/v2/oauth2"
 MEASURE_URL = "https://wbsapi.withings.net/measure"
 BODY_DAYS = 120
 ACTIVITY_URL = "https://wbsapi.withings.net/v2/measure"
-ACTIVITY_DAYS = 28
+ACTIVITY_DAYS = 84
 ENERGY_WEEKS = 4
 DEFICIT_MIN, DEFICIT_MAX = 200, 500
 PERM_STATUSES = {100, 101, 102, 200, 201, 214, 215, 216, 401, 403}
@@ -553,7 +553,7 @@ def build_insights(env, dry_run=False):
         except ValueError:
             prev_nut = None
     current = prev_nut or dict(DEFAULT_NUTRITION)
-    workouts = wd["workouts"][:10]
+    workouts = wd["workouts"]  # todos (84 dias) para o resumo da app; o prompt corta a 10
     energy = build_energy(wd["activity"], wd["workouts"], current) if wd["activity"] else None
 
     # 4. AI
