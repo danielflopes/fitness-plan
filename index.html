@@ -3055,6 +3055,13 @@
     var minSum = function(from, to) { return allW.filter(function(w) { return w.date > from && w.date <= to; }).reduce(function(t, w) { return t + (w.minutes || 0); }, 0); };
     var kcSum = function(from, to) { return allW.filter(function(w) { return w.date > from && w.date <= to; }).reduce(function(t, w) { return t + (w.kcal || 0); }, 0); };
     var kcA = Math.round(kcSum(d30, today) / 30), kcB = Math.round(kcSum(d60, d30) / 30);
+    // Média do que comeste: só dias completos (3+ refeições), como na página Nutrição.
+    var nd = nutCollect();
+    var eatAvg = function(from, to) {
+      var ks = Object.keys(nd).filter(function(k) { return k > from && k <= to && nd[k].meals.length >= NUT_FULL_DAY_MEALS; });
+      return ks.length ? Math.round(ks.reduce(function(t, k) { return t + (Number(nd[k].total.kcal) || 0); }, 0) / ks.length) : 0;
+    };
+    var eatA = eatAvg(d30, today), eatB = eatAvg(d60, d30);
     var minA = Math.round(minSum(d30, today) / 30), minB = Math.round(minSum(d60, d30) / 30);
     var cntA = a.length, cntB = b.length, cntLbl = 'treinos';
     var wkOn = wkAllOn();
@@ -3080,7 +3087,9 @@
       '<div class="pr-cell"><div class="pr-v">' + minA + '</div><div class="pr-l">min/dia (Withings)</div>' +
         deltaPct(minA, minB, ' vs 30d') + '</div>' +
       '<div class="pr-cell"><div class="pr-v">' + kcA + '</div><div class="pr-l">kcal/dia (Withings)</div>' +
-        deltaPct(kcA, kcB, ' vs 30d') + '</div>';
+        deltaPct(kcA, kcB, ' vs 30d') + '</div>' +
+      '<div class="pr-cell"><div class="pr-v">' + (eatA || '—') + '</div><div class="pr-l">kcal comidas/dia</div>' +
+        (eatA && eatB ? deltaPct(eatA, eatB, ' vs 30d') : '<div class="pr-d pr-flat">dias completos</div>') + '</div>';
     box.style.gridTemplateColumns = 'repeat(2,1fr)';
   }
 
