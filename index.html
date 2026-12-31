@@ -4226,7 +4226,12 @@
     var key = input.id.replace('w-', '');
     var p = document.getElementById('sp-' + key);
     if (!p || !p.classList.contains('open')) toggleSets(key);
-    setTimeout(function() { first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+    hideHeader();
+    setTimeout(function() {
+      first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      hideHeader();
+      hdrLock = Date.now() + 1800;  // dura enquanto o scroll suave corre
+    }, 60);
   }
 
   function sessionMaxWeight(key, date) {
